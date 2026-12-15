@@ -1,3 +1,4 @@
+import "./frame.ts";
 import { sleepCost, sleepCostText, dayRows, desk, faceSummary, nudgeStats, phoneUse, wasteKinds, week as weekTotals, window as lastDays, changeWords, deleteOrphans, orphanRecords, readDevices, removeDevice, type Device, liveLines, readLive, buildReport, deleteAccount, download, fresh, getVault, hourly, MIN_NIGHTS, parsePacket, samplePackets, setUpVault, signIn, signOut, signUp, unlock, type CloudConfig, type DevicePacket, type Session, type Unlocked, type Vault } from "@mirror/shared";
 import { startLanding } from "./landing.ts";
 import { hours, nightEye } from "./moon.ts";

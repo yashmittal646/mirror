@@ -1,3 +1,4 @@
+import "./frame.ts";
 // The second website design's landing: menu, scroll reveals and the live formula. The app itself is main.ts.
 import { doomScore, spec, type Category } from "../../shared/src/score.ts";
 
