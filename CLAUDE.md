@@ -181,6 +181,9 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
 - 2026-12-15, user's choice: github.com/yashmittal646/mirror (public, history without Claude co-author lines) is the main repo. Windows
   updates, website downloads and the phone update check point at it from Windows 0.1.16 / phone 0.2.15; that bridge release also went
   on whackiest so older installs find it. Release on mirror only after that. Push to the `origin` remote (= mirror).
+- 2026-12-15: the website is live at https://yashmittal646.github.io/mirror/ (GitHub Pages, .github/workflows/pages.yml, deploys on every
+  push to main). Pages can't send _headers, so the page keeps CSP and referrer in meta tags and refuses to run in a frame (web/src/frame.ts).
+  reportUrl in mirror.config.json points there (apps' "Open your report" links, from the next app builds).
 - 2026-12-01, user's request (shared/src/sessions.ts): games (Android CATEGORY_GAME, PC game exes, game sites) get
   "ask how long" on open, total quiet during the session (no nudges, no phone camera checks), and a covering
   "Time's up" card with "Close it" (phone: home screen; Chrome: close tab; Windows: WM_CLOSE) or one "5 more minutes";
