@@ -185,7 +185,7 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
   push to main). Pages can't send _headers, so the page keeps CSP and referrer in meta tags and refuses to run in a frame (web/src/frame.ts).
   reportUrl in mirror.config.json points there (apps' "Open your report" links, from the next app builds).
 - 2026-12-16: the website moved to Vercel, https://mirror071.vercel.app/ (vercel.json: build, output web/dist, real headers incl.
-  frame-ancestors), deploying on every push to main. reportUrl points there. The GitHub Pages copy (pages.yml) still exists.
+  frame-ancestors), deploying on every push to main. reportUrl points there. GitHub Pages switched off (pages.yml removed).
 - 2026-12-16, user's choice: a break started in an app (Chrome popup, Windows Today/tray, phone home) runs its full length; the 2-minutes-away
   rule (breakAway) only ends breaks started from a nudge. Marked by a third element 1 in the break ([from, until, 1]), synced in live notes.
   Bug fixed: starting a break while one was running did nothing (an app hour after a short nudge break never began, then the short one ran
