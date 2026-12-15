@@ -13,7 +13,7 @@ await build(options);
 await build({ ...options, entryPoints: [here("src/next.ts")], outfile: here("dist/next.js") });
 await cp(here("static"), here("dist"), { recursive: true });
 await addUi(here("dist"));
-const csp = `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src ${c.url || "'none'"}; base-uri 'none'; form-action 'none'`;
+const csp = `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src ${c.url || "'none'"}; base-uri 'none'; form-action 'none'`;
 const html = await readFile(here("static/index.html"), "utf8");
 await writeFile(here("dist/index.html"), html.replace("%CSP%", csp));
 await writeFile(here("dist/next.html"), (await readFile(here("static/next.html"), "utf8")).replace("%CSP%", csp));
