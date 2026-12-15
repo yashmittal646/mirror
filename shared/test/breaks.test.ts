@@ -8,7 +8,7 @@ test("a break lasts as long as you chose; past the day's 2 hours you still get o
   const one = startBreak([], 30, noon);
   assert.equal(breakUntil(one, noon + 29 * min), noon + 30 * min);
   assert.equal(breakUntil(one, noon + 30 * min), 0);
-  assert.equal(startBreak(one, 60, noon + min), one, "already on one");
+  assert.equal(breakUntil(startBreak(one, 60, noon + min), noon + 2 * min), noon + 61 * min, "a new break replaces the running one");
   const two = startBreak(startBreak(one, 60, noon + 60 * min), 60, noon + 180 * min);
   assert.equal(breakUntil(two, noon + 181 * min), noon + 240 * min, "the whole hour, though only 30 minutes of the 2 hours were left");
   assert.equal(breakLeft(two, noon + 300 * min), 0, "the guide still says the 2 hours are used");
@@ -59,4 +59,20 @@ test("films start a break at once; a run-out break locks one app for 25 minutes"
   assert.equal(isLocked(l, "YouTube", noon + min), false, "one app only");
   assert.equal(isLocked(null, "Instagram", noon), false);
   assert.match(lockText("Instagram", noon + 25 * min).text, /Instagram is closed until 12:25/);
+});
+
+test("a new break replaces the one running, from now", () => {
+  const short = startBreak([], 5, noon);
+  const b = startBreak(short, 60, noon + 2 * min, true);
+  assert.equal(breakUntil(b, noon + 3 * min), noon + 62 * min);
+  assert.deepEqual(b.at(-2), [noon, noon + 2 * min]); // the old one ends now
+});
+test("a break started in the app runs its full length: leaving time-wasters doesn't end it", () => {
+  const kept = startBreak([], 60, noon, true), nudge = startBreak([], 60, noon);
+  assert.equal(breakAway(kept, noon + min, [], noon + 30 * min), false);
+  assert.equal(breakAway(nudge, noon + min, [], noon + 30 * min), true);
+  // The mark survives ending, merging and live notes.
+  assert.equal(endBreak(kept, noon + 5 * min)[0]![2], 1);
+  assert.equal(mergeBreaks(nudge, kept, noon)[0]![2], 1);
+  assert.equal(validLive({ live: 1, device: "phone", kind: "other", label: "x", score: 0, wasteToday: 0, at: noon, breaks: kept })?.breaks?.[0]![2], 1);
 });

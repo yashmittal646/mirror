@@ -184,6 +184,10 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
 - 2026-12-15: the website is live at https://yashmittal646.github.io/mirror/ (GitHub Pages, .github/workflows/pages.yml, deploys on every
   push to main). Pages can't send _headers, so the page keeps CSP and referrer in meta tags and refuses to run in a frame (web/src/frame.ts).
   reportUrl in mirror.config.json points there (apps' "Open your report" links, from the next app builds).
+- 2026-12-16, user's choice: a break started in an app (Chrome popup, Windows Today/tray, phone home) runs its full length; the 2-minutes-away
+  rule (breakAway) only ends breaks started from a nudge. Marked by a third element 1 in the break ([from, until, 1]), synced in live notes.
+  Bug fixed: starting a break while one was running did nothing (an app hour after a short nudge break never began, then the short one ran
+  out and locked the app); a new break now replaces the running one. Windows 0.1.17, phone 0.2.16 (code 18), extension 0.3.11.
 - 2026-12-01, user's request (shared/src/sessions.ts): games (Android CATEGORY_GAME, PC game exes, game sites) get
   "ask how long" on open, total quiet during the session (no nudges, no phone camera checks), and a covering
   "Time's up" card with "Close it" (phone: home screen; Chrome: close tab; Windows: WM_CLOSE) or one "5 more minutes";

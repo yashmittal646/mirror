@@ -331,9 +331,10 @@ const hush = () => playing() || resting();
 // ---- "I'm on a break": no nudges, and time-wasters don't count (shared/src/breaks.ts) ----------------
 const resting = () => breakUntil(saved.breaks ?? [], Date.now()) > 0;
 /** Minutes of break, or 0 to end one. Other devices hear of it within a minute or two. */
-function takeBreak(min: number): void {
+/** `kept`: started in the app (Today, tray), so it runs its full length. */
+function takeBreak(min: number, kept = false): void {
   const t = Date.now();
-  saved.breaks = min > 0 ? startBreak(saved.breaks ?? [], min, t) : endBreak(saved.breaks ?? [], t);
+  saved.breaks = min > 0 ? startBreak(saved.breaks ?? [], min, t, kept) : endBreak(saved.breaks ?? [], t);
   saved.breakEnd = breakUntil(saved.breaks, t);
   pending = null; lastLive.at = 0;
   void save(); push();
@@ -698,7 +699,7 @@ ipcMain.handle("cmd", async (e, msg: { cmd: string; [k: string]: unknown }) => {
     case "voice": s.voice = voiceOf(msg.voice); break;
     case "chrome": s.chromeCovered = !!msg.on; break;
     case "login": s.atLogin = !!msg.on; app.setLoginItemSettings({ openAtLogin: s.atLogin, args: ["--hidden"] }); break;
-    case "break": takeBreak(Number(msg.min) || 0); return;
+    case "break": takeBreak(Number(msg.min) || 0, true); return;
     case "off": if (msg.on) offStart(Date.now()); else offEnd(Date.now()); return;
     case "off-add": return offAdd(msg.day === "yesterday", Number(msg.min) || 0);
     case "offcam": if (["ask", "start", "off"].includes(String(msg.mode))) s.offCam = msg.mode as "ask"; break;
@@ -794,7 +795,7 @@ void app.whenReady().then(async () => {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "Open Mirror", click: () => showMain() },
     { label: "Show the small window", click: () => widget?.showInactive() },
-    { label: "Take a 30-minute break", click: () => takeBreak(30) },
+    { label: "Take a 30-minute break", click: () => takeBreak(30, true) },
     { label: "End the break", click: () => takeBreak(0) },
     { label: "Pause nudges for 20 minutes", click: () => { saved.track.intentUntil = Date.now() + 20 * 60000; void save(); push(); } },
     { label: "Pause nudges for an hour", click: () => { saved.track.intentUntil = Date.now() + 60 * 60000; void save(); push(); } },

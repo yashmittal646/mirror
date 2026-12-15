@@ -34,7 +34,9 @@ object Breaks {
   private fun prefs(c: Context) = WatchService.prefs(c)
   fun json(c: Context) = JSONArray(prefs(c).getString("breaks", "[]"))
   fun all(c: Context) = parse(json(c))
-  private fun save(c: Context, l: List<Pair<Long, Long>>) = prefs(c).edit().putString("breaks", JSONArray(l.map { JSONArray(listOf(it.first, it.second)) }).toString()).apply()
+  /** Starts of breaks begun in an app: they run their full length (a third element 1, as in breaks.ts). */
+  fun kept(a: JSONArray?): Set<Long> = if (a == null) emptySet() else (0 until a.length()).mapNotNull { a.optJSONArray(it) }.filter { it.optInt(2) == 1 }.map { it.optLong(0) }.toSet()
+  private fun save(c: Context, l: List<Pair<Long, Long>>, keep: Set<Long> = kept(json(c))) = prefs(c).edit().putString("breaks", JSONArray(l.map { JSONArray(if (it.first in keep) listOf(it.first, it.second, 1) else listOf(it.first, it.second)) }).toString()).apply()
   /** When the current break ends, or 0. */
   fun until(c: Context): Long { val now = System.currentTimeMillis(); return all(c).filter { it.first <= now && now < it.second }.maxOfOrNull { it.second } ?: 0L }
   fun on(c: Context) = until(c) > 0
@@ -43,11 +45,13 @@ object Breaks {
     val today = WatchService.dayKey(System.currentTimeMillis())
     return maxOf(0L, (DAY_MS - all(c).filter { WatchService.dayKey(it.first) == today }.sumOf { it.second - it.first }) / 60_000).toInt()
   }
-  @Synchronized fun start(c: Context, min: Int) {
+  /** A new break replaces the one running (it used to be ignored). `keep`: started in the app, runs its full length. */
+  @Synchronized fun start(c: Context, min: Int, keep: Boolean = false) {
     val now = System.currentTimeMillis()
     val ms = minOf(min, 120) * 60_000L // the day's 2 hours is a guide, not a wall (breaks.ts startBreak)
-    if (on(c) || ms <= 0) return
-    save(c, all(c) + Pair(now, now + ms))
+    if (ms <= 0) return
+    val ended = all(c).map { if (it.first <= now && now < it.second) Pair(it.first, now) else it }
+    save(c, ended + Pair(now, now + ms), kept(json(c)) + (if (keep) setOf(now) else emptySet()))
     prefs(c).edit().putLong("breakEnd", now + ms).apply()
   }
   @Synchronized fun end(c: Context) {
@@ -56,22 +60,23 @@ object Breaks {
     prefs(c).edit().remove("breakEnd").apply()
   }
   /** breakAway in breaks.ts: the break on now ends once no device has had a time-waster in front for 2 minutes. */
-  fun away(breaks: List<Pair<Long, Long>>, mine: Long, theirs: Long, now: Long): Boolean {
+  fun away(breaks: List<Pair<Long, Long>>, mine: Long, theirs: Long, now: Long, keep: Set<Long> = emptySet()): Boolean {
     val on = breaks.firstOrNull { it.first <= now && now < it.second } ?: return false
+    if (on.first in keep) return false // started in an app: runs its full length
     return now - maxOf(on.first, mine, if (theirs > 0) theirs + NOTE_LATE_MS else 0) >= AWAY_MS
   }
   /** While the screen is on (`waste` null when it's off): ends the break once you've left time-wasters everywhere. */
   @Synchronized fun idle(c: Context, waste: Boolean?) {
     if (waste == null) return
     val now = System.currentTimeMillis()
-    if (away(all(c), prefs(c).getLong("wasteAt", 0), prefs(c).getLong("othersWasteAt", 0), now)) end(c)
+    if (away(all(c), prefs(c).getLong("wasteAt", 0), prefs(c).getLong("othersWasteAt", 0), now, kept(json(c)))) end(c)
     if (waste) prefs(c).edit().putLong("wasteAt", now).apply()
   }
   /** From your other devices' live notes. */
   @Synchronized fun learn(c: Context, notes: List<JSONObject>) {
     notes.maxOfOrNull { it.optLong("wasteAt", 0) }?.let { prefs(c).edit().putLong("othersWasteAt", it).apply() }
     val theirs = notes.flatMap { parse(it.optJSONArray("breaks")) }
-    if (theirs.isNotEmpty()) save(c, merge(all(c), theirs, System.currentTimeMillis()))
+    if (theirs.isNotEmpty()) save(c, merge(all(c), theirs, System.currentTimeMillis()), kept(json(c)) + notes.flatMap { kept(it.optJSONArray("breaks")) })
   }
   /** Once, when a break started here has just run out: not if it was ended early on another device. */
   fun justEnded(c: Context): Boolean {

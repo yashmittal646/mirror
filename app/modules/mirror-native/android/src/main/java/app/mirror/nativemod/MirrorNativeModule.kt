@@ -121,7 +121,7 @@ class MirrorNativeModule : Module() {
     }
     Function("breakUntil") { Breaks.until(context).toDouble() }
     Function("breakLeft") { Breaks.left(context) }
-    Function("startBreak") { min: Int -> Breaks.start(context, min) }
+    Function("startBreak") { min: Int -> Breaks.start(context, min, keep = true) } // from the app: runs its full length
     Function("endBreak") { Breaks.end(context) }
     Function("nudgeLog") { WatchService.nudgeLog(context) }
     Function("cameraEvery") { WatchService.cameraEvery(context) }

@@ -473,8 +473,9 @@ async function readOthers(): Promise<Live[] | null> {
   return all;
 }
 /** Minutes of break, or 0 to end one. Other devices hear of it within a minute or two. */
-async function takeBreak(min: number): Promise<void> {
-  const now = Date.now(), all = await loadBreaks(), breaks = min > 0 ? startBreak(all, min, now) : endBreak(all, now), until = breakUntil(breaks, now);
+/** `kept`: started in the popup, so it runs its full length. */
+async function takeBreak(min: number, kept = false): Promise<void> {
+  const now = Date.now(), all = await loadBreaks(), breaks = min > 0 ? startBreak(all, min, now, kept) : endBreak(all, now), until = breakUntil(breaks, now);
   await chrome.storage.local.set({ breaks });
   if (until) { await chrome.alarms.create("break-end", { when: until + 500 }); await chrome.notifications.clear("mirror-nudge"); }
   else await chrome.alarms.clear("break-end");
@@ -830,7 +831,7 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, reply) => {
   if (msg.cmd === "rule-target") { void ruleHere().then((r) => reply(r)); return true; }
   if (msg.cmd === "rule") { void setRule(msg.kind).then(() => reply({ ok: true }), () => reply({ ok: false })); return true; }
   if (msg.cmd === "rules-clear") { void chrome.storage.local.remove("rules").then(() => update((s) => { s.doing = null; })).then(() => reply({ ok: true })); return true; }
-  const work = msg.cmd === "link" ? link(msg.session, msg.key).then(sync) : msg.cmd === "posture-on" ? postureOn(msg.base) : msg.cmd === "posture-add" ? postureAdd(msg.base) : msg.cmd === "break" ? takeBreak(Number(msg.min)) : msg.cmd === "reading" ? keepReading(msg) : command(msg.cmd);
+  const work = msg.cmd === "link" ? link(msg.session, msg.key).then(sync) : msg.cmd === "posture-on" ? postureOn(msg.base) : msg.cmd === "posture-add" ? postureAdd(msg.base) : msg.cmd === "break" ? takeBreak(Number(msg.min), true) : msg.cmd === "reading" ? keepReading(msg) : command(msg.cmd);
   work.then(() => reply({ ok: true }), () => reply({ ok: false }));
   return true;
 });

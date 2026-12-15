@@ -17,6 +17,12 @@ class BreaksTest {
     assertEquals(false, Breaks.away(b, noon + 10 * min, noon + 40 * min, noon + 44 * min))
     assertEquals(false, Breaks.away(emptyList(), 0, 0, noon + 44 * min))
   }
+  @Test fun appBreaksRunTheirFullLength() {
+    val keep = Breaks.kept(org.json.JSONArray("[[$noon, ${noon + 56 * min}, 1], [1, 2]]"))
+    assertEquals(setOf(noon), keep)
+    assertEquals(false, Breaks.away(b, noon + 10 * min, 0, noon + 44 * min, keep))
+    assertEquals(2, Breaks.parse(org.json.JSONArray("[[$noon, ${noon + 56 * min}, 1], [1, 2]]")).size)
+  }
   @Test fun twoHourBreaksAreKept() {
     assertEquals(1, Breaks.parse(org.json.JSONArray("[[$noon, ${noon + 120 * min}]]")).size)
   }

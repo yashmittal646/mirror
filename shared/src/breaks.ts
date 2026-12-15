@@ -6,7 +6,8 @@ import { appName } from "./nudgetext.ts";
  * "I'm on a break": for a time you choose there are no nudges or camera checks, and time-wasters don't count, on any of
  * your devices (the list travels in their live notes). Games keep their own rules. Kotlin: Breaks.kt.
  */
-export type Break = [from: number, until: number];
+/** `kept` 1: started in an app, so it runs its full length (leaving time-wasters doesn't end it; user, 2026-12-16). */
+export type Break = [from: number, until: number, kept?: 1];
 /** Longer breaks, chosen in the apps. A nudge offers 1 to BREAK_PICK_MAX minutes on a wheel. */
 export const BREAK_CHOICES = [30, 60, 90, 120];
 export const BREAK_PICK_MAX = 30;
@@ -21,16 +22,18 @@ export const breakUntil = (all: Break[], now: number): number => Math.max(0, ...
 export const breakLeft = (all: Break[], now: number): number => Math.max(0, Math.floor((BREAK_DAY_MS - all.filter(([a]) => dayKey(a) === dayKey(now)).reduce((n, [a, b]) => n + b - a, 0)) / 60000));
 /** The longest break a nudge's wheel offers: always 30 minutes, even past the day's 2 hours. */
 export const breakOffer = (_all: Break[], _now: number): number => BREAK_PICK_MAX;
-export function startBreak(all: Break[], min: number, now: number): Break[] {
+/** A new break replaces the one running (it used to be ignored, so an app break silently didn't start). */
+export function startBreak(all: Break[], min: number, now: number, kept = false): Break[] {
   const ms = Math.min(min, BREAK_DAY_MS / 60000) * 60000;
-  return breakUntil(all, now) || !(ms > 0) ? all : [...all, [now, now + ms]];
+  if (!(ms > 0)) return all;
+  return [...endBreak(all, now), kept ? [now, now + ms, 1] : [now, now + ms]];
 }
-export const endBreak = (all: Break[], now: number): Break[] => all.map(([a, b]) => [a, a <= now && now < b ? now : b]);
+export const endBreak = (all: Break[], now: number): Break[] => all.map(([a, b, k]): Break => (k ? [a, a <= now && now < b ? now : b, k] : [a, a <= now && now < b ? now : b]));
 /** Your breaks on every device. One ended early anywhere is ended everywhere. */
 export function mergeBreaks(mine: Break[], theirs: Break[], now: number): Break[] {
-  const by = new Map<number, number>();
-  for (const [a, b] of [...mine, ...theirs]) if (b > now - KEEP_MS) by.set(a, Math.min(b, by.get(a) ?? b));
-  return [...by].sort((x, y) => x[0] - y[0]).slice(-30);
+  const by = new Map<number, number>(), kept = new Set<number>();
+  for (const [a, b, k] of [...mine, ...theirs]) if (b > now - KEEP_MS) { by.set(a, Math.min(b, by.get(a) ?? b)); if (k) kept.add(a); }
+  return [...by].sort((x, y) => x[0] - y[0]).slice(-30).map(([a, b]): Break => (kept.has(a) ? [a, b, 1] : [a, b]));
 }
 /** A break ends once no device has had a time-waster in front for 2 minutes: closing it and coming back later is a new visit, not the same break. */
 export const BREAK_AWAY_MS = 2 * 60000;
@@ -43,7 +46,7 @@ export const NOTE_LATE_MS = 3 * 60000;
  */
 export function breakAway(all: Break[], mine: number, theirs: number[], now: number): boolean {
   const on = all.find(([a, b]) => a <= now && now < b);
-  return !!on && now - Math.max(on[0], mine, ...theirs.map((t) => t + NOTE_LATE_MS)) >= BREAK_AWAY_MS;
+  return !!on && !on[2] && now - Math.max(on[0], mine, ...theirs.map((t) => t + NOTE_LATE_MS)) >= BREAK_AWAY_MS;
 }
 /** Anything but study, while you're on a break. */
 export const asBreak = (a: Activity): Activity => (a.kind === "study" ? a : { category: "neutral", kind: "other", label: "On a break" });
