@@ -77,6 +77,7 @@ class MirrorNativeModule : Module() {
       val edit = WatchService.prefs(context).edit()
       (if (forget) edit.clear() else edit.putBoolean("on", false)).commit()
       WatchService.stop(context)
+      if (forget) Roads.forget(context)
     }
     Function("sleepSupported") { SleepSource.supported }
     Function("sleepAllowed") { SleepSource.allowed(context) }
@@ -157,6 +158,11 @@ class MirrorNativeModule : Module() {
     Function("alertsOn") { WatchService.prefs(context).getBoolean("alerts", true) }
     Function("lockOn") { Breaks.lockOn(context) }
     Function("setLockOn") { on: Boolean -> WatchService.prefs(context).edit().putBoolean("lockAfterBreak", on).apply() }
+    Function("roadSupported") { Road.sensor(context) != null }
+    Function("roadOn") { Road.on(context) }
+    Function("roadReady") { Road.ready(context) }
+    Function("setRoad") { on: Boolean -> WatchService.prefs(context).edit().putBoolean("road", on).apply(); if (!on) Roads.forget(context) }
+    Function("roadToday") { Road.today(context) }
     Function("setAlerts") { on: Boolean -> WatchService.prefs(context).edit().putBoolean("alerts", on).apply() }
   }
 }

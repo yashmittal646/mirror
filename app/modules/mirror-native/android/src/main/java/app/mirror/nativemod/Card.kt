@@ -59,7 +59,8 @@ object Card {
   /** `back` is the study app to return to, if there was one. `pause` is the button that quiets nudges ("I'm on a break"), and `onPause` does it. Returns false if not allowed. */
   /** `care`: a nudge about you (posture, eyes); it gets "Done" and "Not for an hour" (which calls `care`). */
   /** A button on a card with its own choices (asking how long you'll play, or time's up). */
-  class Choice(val label: String, val main: Boolean, val leaves: Boolean, val act: () -> Unit)
+  /** `waitMs`: how long before it can be pressed. */
+  class Choice(val label: String, val main: Boolean, val leaves: Boolean, val waitMs: Long = 0, val act: () -> Unit)
 
   /** Each kind of nudge looks different, so you know what it's about before reading it. */
   private class Look(val bg: String, val edge: String, val tag: String)
@@ -70,11 +71,13 @@ object Card {
     "game" to Look("#E6D9FF", "#6B2FD9", "GAME TIME"),
     "break" to Look("#BFECCB", "#1E7A4A", "BREAK"),
     "timeup" to Look("#FFC4B5", "#B81F05", "TIME'S UP"),
+    "road" to Look("#FF4A26", "#17101F", "ROAD SAFETY"),
     "report" to Look("#FFD447", "#17101F", "YOUR WEEK"),
   )
 
   fun show(c: Context, title: String, text: String, back: String?, backName: String?, test: Boolean, care: (() -> Unit)? = null, choices: List<Choice>? = null, look: String = "scroll", fine: (() -> Unit)? = null, study: (() -> Unit)? = null, breakMax: Int = 0, breakNow: Int = 0, onBreak: (Int) -> Unit = {}, onNotNow: () -> Unit): Boolean {
-    if (!allowed(c)) return false
+    // Nothing may push the road warning away: that nudge comes as a notification.
+    if (!allowed(c) || (showing == "road" && look != "road")) return false
     main.post {
       hide(c)
       val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics).toInt() }
@@ -82,7 +85,7 @@ object Card {
       val style = LOOKS[look] ?: LOOKS["scroll"]!!
       quiet(c)
       val wm = c.getSystemService(WindowManager::class.java)
-      val dim = FrameLayout(c).apply { setBackgroundColor(Color.parseColor("#C717101F")) }
+      val dim = FrameLayout(c).apply { setBackgroundColor(Color.parseColor(if (look == "road") "#B81F05" else "#C717101F")) }
       val card = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
         // A solid block offset 12dp down and right, like the laptop cards' `box-shadow: 12px 12px 0`.
@@ -111,7 +114,12 @@ object Card {
       }
       val home = { c.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
       if (choices != null) {
-        for (ch in choices) button(ch.label, ch.main, leaves = ch.leaves) { ch.act() }
+        for (ch in choices) button(ch.label, ch.main, leaves = ch.leaves) { ch.act() }.apply {
+          if (ch.waitMs > 0) {
+            isEnabled = false; alpha = 0.6f; this.text = "${ch.label} (in ${ch.waitMs / 1000} seconds)"
+            main.postDelayed({ isEnabled = true; alpha = 1f; this.text = ch.label }, ch.waitMs)
+          }
+        }
       } else if (care != null) {
         button("Done", true, leaves = false) { }
         // A wrong posture nudge: save the pose from that check as another good posture.
@@ -168,6 +176,9 @@ object Card {
 
   /** Takes a scrolling nudge away (from any thread) once you've left the app it came up on. */
   fun leftApp(c: Context) = main.post { if (showing == "scroll") hide(c) }
+
+  /** You stopped walking, or a call or maps came to the front. */
+  fun roadOver(c: Context) = main.post { if (showing == "road") hide(c) }
 
   fun hide(c: Context, soundAfterMs: Long = 0) {
     if (soundAfterMs > 0) main.postDelayed({ if (shown == null) unquiet(c) }, soundAfterMs) else unquiet(c)

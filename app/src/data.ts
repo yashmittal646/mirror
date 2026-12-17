@@ -227,6 +227,17 @@ export async function setAutoCamera(min: number): Promise<boolean> {
   return Native.watchOn() || min > 0 ? watch() : true;
 }
 
+/** Road safety (Road.kt): steps, then precise location; restarts the watcher so Android allows location. */
+export async function setRoad(on: boolean): Promise<boolean> {
+  const P = PermissionsAndroid.PERMISSIONS;
+  if (on) {
+    if (Number(Platform.Version) >= 29 && (await PermissionsAndroid.request(P.ACTIVITY_RECOGNITION!)) !== "granted") return false;
+    if ((await PermissionsAndroid.requestMultiple([P.ACCESS_FINE_LOCATION!, P.ACCESS_COARSE_LOCATION!]))[P.ACCESS_FINE_LOCATION!] !== "granted") return false;
+  }
+  Native.setRoad(on);
+  return watch();
+}
+
 /** Your corrections ("this app is study"), on this phone only. */
 export const loadRules = () => read<AppRules>("appRules", {});
 export async function saveRule(pkg: string, kind: AppRules[string] | null): Promise<void> {

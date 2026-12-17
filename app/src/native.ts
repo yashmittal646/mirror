@@ -22,6 +22,13 @@ interface Native {
   setAlerts(on: boolean): void;
   lockOn(): boolean;
   setLockOn(on: boolean): void;
+  /** Road safety (Road.kt): whether the phone has a step sensor, the setting, and today's warnings. */
+  roadSupported(): boolean;
+  roadOn(): boolean;
+  /** Location allowed (precise) and switched on. */
+  roadReady(): boolean;
+  setRoad(on: boolean): void;
+  roadToday(): number;
   sleepSupported(): boolean;
   sleepAllowed(): boolean;
   sleep(from: number, to: number): Promise<Asleep[]>;

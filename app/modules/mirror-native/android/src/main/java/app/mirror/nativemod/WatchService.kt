@@ -45,6 +45,13 @@ class WatchService : Service() {
       if (!Card.show(c, title, text, null, null, false, care = muteHour, look = if (kind == "posture") "posture" else "eyes", fine = fine) { }) channels(c).notify(NUDGE + 1, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text).setContentIntent(open(c)).setAutoCancel(true).build())
       return true
     }
+    /** The road-safety warning (Road.kt); a notification when cards aren't allowed. */
+    fun road(c: Context) {
+      val title = "Eyes up"
+      val text = "You're on a road. Put the phone down."
+      if (Card.show(c, title, text, null, null, false, choices = listOf(Card.Choice("Close", true, false, Road.CLOSE_AFTER) {}), look = "road") {}) return
+      channels(c).notify(NUDGE + 4, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text).setContentIntent(open(c)).setAutoCancel(true).build())
+    }
     fun start(c: Context) = c.startForegroundService(Intent(c, WatchService::class.java))
     fun stop(c: Context) {
       c.stopService(Intent(c, WatchService::class.java))
@@ -259,6 +266,7 @@ class WatchService : Service() {
 
   private lateinit var thread: HandlerThread
   private lateinit var handler: Handler
+  private lateinit var road: Road
   private val tick = object : Runnable {
     override fun run() {
       try { check() } catch (e: Exception) { Log.e("Mirror", "Check failed", e) }
@@ -280,8 +288,9 @@ class WatchService : Service() {
       try { if (Breaks.justEnded(this@WatchService)) breakOver() } catch (e: Exception) { Log.w("Mirror", "Break end failed", e) }
       try { tellOthers() } catch (e: Exception) { Log.e("Mirror", "Live status failed", e) }
       try { Breaks.idle(this@WatchService, wasteNow) } catch (e: Exception) { Log.w("Mirror", "Break check failed", e) }
-      // While games are locked, look more often, so a reopened game closes at once.
-      handler.postDelayed(this, if (Games.locked(this@WatchService)) 2_000 else 5_000)
+      try { road.tick() } catch (e: Exception) { Log.w("Mirror", "Road safety failed", e) }
+      // While games are locked, look more often, so a reopened game closes at once; a road warning goes soon after you stop.
+      handler.postDelayed(this, if (Games.locked(this@WatchService) || Card.showing == "road") 2_000 else 5_000)
     }
   }
 
@@ -292,6 +301,7 @@ class WatchService : Service() {
     running = true
     thread = HandlerThread("mirror-watch").apply { start() }
     handler = Handler(thread.looper)
+    road = Road(this, handler)
     if (!prefs(this).contains("lecturesFrom")) prefs(this).edit().putLong("lecturesFrom", System.currentTimeMillis()).apply()
     // Putting the phone down is the natural moment to send the latest, like stepping away from the laptop.
     registerReceiver(screenOff, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
@@ -309,13 +319,16 @@ class WatchService : Service() {
     // until the next time you open Mirror, and camera checks pause until then.
     val withCamera = cameraEvery(this) > 0 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
     val on = note(if (withCamera) "Camera checks every ${cameraEvery(this)} min while the screen is on. Nothing is recorded." else "Nudge checks stay on this phone.")
-    val waiting = note("Camera checks wait until you open Mirror. Nothing is recorded.")
+    // Location follows the same rule as the camera.
+    val withRoad = Road.on(this) && Road.allowed(this)
+    val waiting = note("${if (withCamera && withRoad) "Camera and road" else if (withRoad) "Road" else "Camera"} checks wait until you open Mirror. Nothing is recorded.")
+    val extra = (if (withCamera && Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0) or (if (withRoad && Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
     cameraReady = false
     if (Build.VERSION.SDK_INT >= 34) {
-      if (withCamera) try { startForeground(WATCH, on, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA); cameraReady = true }
-      catch (e: Exception) { Log.i("Mirror", "Camera checks wait until Mirror is opened"); startForeground(WATCH, waiting, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
+      if (extra != 0) try { startForeground(WATCH, on, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or extra); cameraReady = withCamera }
+      catch (e: Exception) { Log.i("Mirror", "Camera and road checks wait until Mirror is opened"); startForeground(WATCH, waiting, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
       else startForeground(WATCH, on, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-    } else if (Build.VERSION.SDK_INT >= 30 && withCamera) { startForeground(WATCH, on, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA); cameraReady = true }
+    } else if (extra != 0) { startForeground(WATCH, on, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or extra); cameraReady = withCamera }
     else { startForeground(WATCH, on); cameraReady = withCamera }
     prefs(this).edit().putBoolean("cameraPaused", withCamera && !cameraReady).apply()
     if (!prefs(this).getBoolean("on", false)) { stopSelf(); return START_NOT_STICKY }
@@ -365,6 +378,7 @@ class WatchService : Service() {
   override fun onDestroy() {
     running = false
     camera?.close(); camera = null
+    road.stop()
     try { unregisterReceiver(screenOff) } catch (_: Exception) {}
     thread.quit()
     super.onDestroy()

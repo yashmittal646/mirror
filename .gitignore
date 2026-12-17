@@ -7,3 +7,5 @@ app/android/
 build/
 .superpowers/
 app/assets/report-fonts.gen.json
+supabase/.temp/
+New Text Document.txt

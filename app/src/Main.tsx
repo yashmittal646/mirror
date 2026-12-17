@@ -9,7 +9,7 @@ import { SchibstedGrotesk_500Medium } from "@expo-google-fonts/schibsted-grotesk
 import { SchibstedGrotesk_800ExtraBold } from "@expo-google-fonts/schibsted-grotesk/800ExtraBold";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { latestPhoneUpdate, type PhoneUpdate, BREAK_CHOICES, VOICES, buildReport, dayKey, dayRows, goalStreak, wasted, weeklyText, deleteAccount, download, getVault, hourly, lastNight, MIN_NIGHTS, setUpVault, signIn, signOut, signUp, toB64, unlock, type DevicePacket, type Session, type Sleep, type Vault } from "@mirror/shared";
-import { offNow, offDays, phoneFree, appsToday, type DayBandData, deviceId, freshAccount, saveRule, unsorted, loadDays, loadSitting, setUseWatch, useWatch, type Sitting, askSleep, typeSleep, clearAccount, CONFIG, loadAccount, measure, saveAccount, sync, watch, wipe, type Account } from "./data";
+import { offNow, offDays, phoneFree, appsToday, type DayBandData, deviceId, freshAccount, saveRule, unsorted, loadDays, loadSitting, setUseWatch, useWatch, type Sitting, askSleep, setRoad, typeSleep, clearAccount, CONFIG, loadAccount, measure, saveAccount, sync, watch, wipe, type Account } from "./data";
 import { Native } from "./native";
 import { SittingCheck } from "./Sitting";
 import { FaceCheck } from "./Face";
@@ -25,7 +25,7 @@ export default function Main() { return <SafeAreaProvider><Mirror /></SafeAreaPr
 function Mirror() {
   const [fonts] = useFonts({ AnybodyWide: require("../assets/fonts/AnybodyWide.ttf"), AnybodyTall: require("../assets/fonts/AnybodyTall.ttf"), AnybodyBold: require("../assets/fonts/AnybodyBold.ttf"), SchibstedGrotesk_500Medium, SchibstedGrotesk_800ExtraBold });
   const inset = useSafeAreaInsets(), { width } = useWindowDimensions(), scroller = useRef<ScrollViewInstance>(null);
-  const [fixing, setFixing] = useState(false), [watchOn, setWatchOn] = useState(false), [tab, setTab] = useState<Tab>("tonight"), [inside, setInside] = useState(false), [live, setLive] = useState(false), [rest, setRest] = useState({ until: 0, left: 0 }), [ask, setAsk] = useState<Awaited<ReturnType<typeof unsorted>>>(null), [kinds, setKinds] = useState<{ study: number; waste: number; all?: boolean } | null>(null), [perms, setPerms] = useState({ overlay: false, media: false, alerts: true, lock: true, voice: "blunt" }), [sleep, setSleep] = useState<Record<string, Sleep>>({}), [typed, setTyped] = useState(420), [sitting, setSitting] = useState<Sitting>({ base: null, log: [] });
+  const [fixing, setFixing] = useState(false), [watchOn, setWatchOn] = useState(false), [tab, setTab] = useState<Tab>("tonight"), [inside, setInside] = useState(false), [live, setLive] = useState(false), [rest, setRest] = useState({ until: 0, left: 0 }), [ask, setAsk] = useState<Awaited<ReturnType<typeof unsorted>>>(null), [kinds, setKinds] = useState<{ study: number; waste: number; all?: boolean } | null>(null), [perms, setPerms] = useState({ overlay: false, media: false, alerts: true, lock: true, road: false, voice: "blunt" }), [sleep, setSleep] = useState<Record<string, Sleep>>({}), [typed, setTyped] = useState(420), [sitting, setSitting] = useState<Sitting>({ base: null, log: [] });
   const [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [account, setAccount] = useState<Account | null>(null), [session, setSession] = useState<Session | null>(null), [vault, setVault] = useState<Vault | null>(null);
   const [made, setMade] = useState<{ phrase: string; key: string } | null>(null);
@@ -66,7 +66,7 @@ function Mirror() {
     setTop(m.kinds ? (await appsToday()).filter((a) => a.kind === "waste").slice(0, 3) : []);
     setRest({ until: Native.breakUntil(), left: Native.breakLeft() });
     setAsk(m.kinds ? await unsorted() : null);
-    setPerms({ overlay: Native.canOverlay(), media: Native.canSeeMedia(), alerts: Native.alertsOn(), lock: Native.lockOn(), voice: Native.voice() });
+    setPerms({ overlay: Native.canOverlay(), media: Native.canSeeMedia(), alerts: Native.alertsOn(), lock: Native.lockOn(), road: Native.roadOn(), voice: Native.voice() });
     setSitting(await loadSitting());
     if (m.problem) setError(m.problem);
     return m.days;
@@ -389,6 +389,9 @@ function Mirror() {
                 <Row label="Close the app when a break ends" note="Locked for 25 minutes">
                   <Toggle label="Close the app when a break ends" on={perms.lock} onChange={(on) => { Native.setLockOn(on); setPerms({ ...perms, lock: on }); }} />
                 </Row>
+                {Native.roadSupported() ? <Row label="Road safety" note={!perms.road ? "A strict warning if you use the phone while walking on a road. Your location stays on this phone; OpenStreetMap's server sees only which 5 km square to send roads for" : !Native.roadReady() ? "Not working: turn on location, set to precise, for Mirror" : `Warnings today: ${Native.roadToday()}. Map © OpenStreetMap contributors`}>
+                  <Toggle label="Road safety" on={perms.road} disabled={busy || !live} onChange={(on) => void attempt(async () => { if (!(await setRoad(on))) throw new Error("Allow Physical activity and precise Location for Mirror in Android settings."); setPerms((p) => ({ ...p, road: on })); })} />
+                </Row> : null}
                 <Row label="Nudge card" note={perms.overlay ? "Shows over the app you're in" : "Without it, nudges are notifications"}>
                   {perms.overlay ? <Fine>Allowed</Fine> : <Small filled title="Allow" onPress={() => Native.openOverlaySettings()} />}
                 </Row>

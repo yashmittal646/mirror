@@ -99,6 +99,18 @@ object Cloud {
     return try { Account(j.getString("url"), j.getString("apikey"), unlock(p.getString("key", "")!!), j.getJSONObject("session")) } catch (e: Exception) { null }
   }
 
+  /** The roads of one square of about 5 km (Roads.kt), from OpenStreetMap's public server. It gets the square, nothing about you or Mirror. */
+  fun roadMap(s: Roads.Square): List<IntArray> {
+    val h = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
+    h.requestMethod = "POST"; h.connectTimeout = 15000; h.readTimeout = 120_000; h.instanceFollowRedirects = false
+    h.setRequestProperty("user-agent", "road-map/1.0"); h.doOutput = true
+    try {
+      h.outputStream.use { it.write("data=${java.net.URLEncoder.encode(Roads.query(s), "UTF-8")}".toByteArray()) }
+      if (h.responseCode != 200) throw IllegalStateException("Map server said ${h.responseCode}")
+      return Roads.parse(h.inputStream.bufferedReader().use { it.readText() })
+    } finally { h.disconnect() }
+  }
+
   private fun call(url: String, apikey: String, method: String, token: String?, body: String?, prefer: String? = null): String {
     val h = URL(url).openConnection() as HttpURLConnection
     h.requestMethod = method; h.connectTimeout = 15000; h.readTimeout = 15000; h.instanceFollowRedirects = false

@@ -190,6 +190,13 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
   rule (breakAway) only ends breaks started from a nudge. Marked by a third element 1 in the break ([from, until, 1]), synced in live notes.
   Bug fixed: starting a break while one was running did nothing (an app hour after a short nudge break never began, then the short one ran
   out and locked the app); a new break now replaces the running one. Windows 0.1.17, phone 0.2.16 (code 18), extension 0.3.11.
+- 2026-12-16, user's request: "Road safety" on the phone (Road.kt, Roads.kt), opt-in under You > Nudges; only when walking ON A ROAD (a walking-only
+  version was rejected). 20 s of steady steps, screen on, an app in front, GPS moving 15+ m and the last 3 fixes within 20 m of a road's middle =
+  red card + vibration, Close after 10 s, back 30 s later; works during breaks and games. Never over calls, phone app, maps, camera, music, home or
+  lock screen. User accepted: precise location used on the phone only, in memory, GPS on only while walking; road maps come from OpenStreetMap
+  (overpass-api.de, via Cloud.roadMap) in ~5 km squares, so that server sees the square and the IP, never the position. Third network path
+  outside Supabase. Maps are deleted when the setting is turned off or on wipe; no map or weak GPS = no warning. Location needs Mirror opened once
+  after a restart (like the camera). Only today's count is kept, on the phone. Riding/driving not built. Phone 0.2.17 (code 19).
 - 2026-12-01, user's request (shared/src/sessions.ts): games (Android CATEGORY_GAME, PC game exes, game sites) get
   "ask how long" on open, total quiet during the session (no nudges, no phone camera checks), and a covering
   "Time's up" card with "Close it" (phone: home screen; Chrome: close tab; Windows: WM_CLOSE) or one "5 more minutes";
