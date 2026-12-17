@@ -18,7 +18,8 @@ export function startTunnel(still: boolean): void {
     shown += (goal - shown) * (still ? 1 : 0.14);
     const W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 2);
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-    const unit = Math.min(W, H);
+    // On a tall screen the words move out, clear of the next device.
+    const unit = Math.min(W, H), out = H > W * 1.2 ? 0.2 : 0;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const first = Math.max(0, Math.floor(shown) - 1);
     ctx.fillStyle = LEVELS[first]!.bg;
@@ -46,9 +47,9 @@ export function startTunnel(still: boolean): void {
       ctx.globalAlpha = Math.max(0, Math.min(1, 1.6 - Math.abs(depth) * 1.6));
       ctx.fillStyle = l.ink; ctx.textAlign = "center";
       ctx.font = `900 0.25px Anybody`;
-      ctx.save(); ctx.translate(0, -0.26); ctx.scale(0.55 + near * 0.75, 1); ctx.fillText(l.time, 0, 0); ctx.restore();
+      ctx.save(); ctx.translate(0, -0.26 - out); ctx.scale(0.55 + near * 0.75, 1); ctx.fillText(l.time, 0, 0); ctx.restore();
       ctx.font = `600 0.066px Schibsted`;
-      ctx.fillText(l.text, 0, 0.4);
+      ctx.fillText(l.text, 0, 0.4 + out * 0.7);
       ctx.restore();
     }
     if (Math.abs(goal - shown) > 0.0008) queue();

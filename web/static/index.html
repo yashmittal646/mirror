@@ -34,8 +34,8 @@
         <figure class="theirs" id="server"><figcaption><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>On the server</figcaption><code id="cipher" aria-label="Encrypted record"></code><p id="size" class="small"></p></figure>
       </div>
       <button id="seal" class="btn">Send it to the server</button><p id="seal-note" class="small" role="status">A day of totals, readable on your device.</p>
-      <p>Your daily totals are encrypted on your device before they sync. Your daily records hold no site or app names. Only the live &ldquo;Right now&rdquo; note, encrypted and replaced every few minutes, says what you are on (for example &ldquo;Instagram&rdquo;), and only your own signed-in devices can read it.</p>
-      <p class="small">The server still sees your email, IP address, when you sync and how many records you have. Accounts made before 29 Nov 2026 have two recovery words: use &ldquo;Change your recovery words&rdquo; for six.</p></div></section>
+      <p>Your daily totals are encrypted on your device before they sync, and hold no site or app names. Only the live &ldquo;Right now&rdquo; note says what you are on (for example &ldquo;Instagram&rdquo;). It is encrypted too, and only your own signed-in devices can read it.</p>
+      <p class="small">The server still sees your email, IP address, when you sync and how many records you have.</p></div></section>
 
   <section id="get"><h2 class="stretch">Get Mirror.</h2>
     <p class="lead">Three pieces, one account. Use any of them alone, or all three for the full picture.</p>
@@ -64,7 +64,7 @@
 
 <main id="report" hidden>
   <section id="live" hidden aria-live="polite"><h3>Right now</h3><ul id="live-lines"></ul></section>
-  <div class="filters"><label>Showing <select id="source"><option value="real">My data</option></select></label>
+  <div class="filters"><label hidden>Showing <select id="source"><option value="real">My data</option></select></label>
     <label>Night <select id="night-pick"></select></label><button id="refresh" class="plain">Refresh</button></div>
   <div id="cards"></div>
   <section class="band white" id="week"><h2>This week</h2><p id="week-sub">Your last 7 days, all devices together. "–" means not measured.</p>
@@ -83,7 +83,7 @@
   <section class="band blue" id="privacy"><h2>Privacy and data</h2>
     <p><b>The server sees</b> your email, IP address, when you sync, and how many records you have. <b>It does not receive in readable form</b> dates, minutes, sleep or device types. Your daily records hold no site or app names. Only the live &ldquo;Right now&rdquo; note, encrypted and replaced every few minutes, says what you are on (for example &ldquo;Instagram&rdquo;), and only your own signed-in devices can read it.</p>
     <p class="small">New accounts have six recovery words. If yours has two, use &ldquo;Change your recovery words&rdquo; below.</p>
-    <div id="raw-box"><p>One of your records, as the server sees it:</p><pre id="raw"></pre></div>
+    <details id="raw-box"><summary>One of your records, as the server sees it</summary><pre id="raw"></pre></details>
     <div id="devices-box" hidden><h3>Your devices</h3><p class="small">Every install that syncs to this account. Removing one deletes everything it uploaded, and it signs itself out the next time it syncs.</p>
       <ul id="devices"></ul>
       <p id="orphans" hidden><span id="orphans-text"></span> <button id="clean" class="btn">Delete them</button></p></div>

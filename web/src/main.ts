@@ -155,8 +155,8 @@ function week(ps: DevicePacket[]): void {
   const kinds = wasteKinds(now), names: Record<string, string> = { shortVideo: "Short videos", social: "Social feeds", video: "Video and streaming", browse: "Shopping, scores, games", news: "News" };
   const top = Math.max(1, ...Object.values(kinds ?? {}));
   $("kinds").replaceChildren(...Object.entries(kinds ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
-    const li = document.createElement("li"), t = document.createElement("span"), i = document.createElement("i");
-    t.textContent = `${names[k] ?? k} — ${h(v)}`; i.style.width = `${(100 * v) / top}%`; li.append(t, i); return li;
+    const li = document.createElement("li"), t = document.createElement("span"), i = document.createElement("i"), m = document.createElement("b");
+    m.textContent = h(v); t.append(names[k] ?? k, m); i.style.width = `${(100 * v) / top}%`; li.append(t, i); return li;
   }));
   const use = phoneUse(now), n = nudgeStats(now), posture = now.reduce((a, r) => a + (r.all.postureNudges ?? 0), 0);
   $("phone-tiles").replaceChildren(big(use.pickups == null ? null : String(use.pickups), "pickups a day"), big(n ? String(n.shown) : null, "scrolling nudges"), big(n?.shown ? `${Math.round((100 * n.worked) / n.shown)}%` : null, "sent you back to study"));
@@ -181,6 +181,8 @@ function render(): void {
   $("chart").hidden = !l && !p;
   $("chart-empty").hidden = !!(l || p);
   drawHandoff($("chart"), $("tip"), l, p);
+  // On a phone the chart is wider than the screen: start at the evening, where the hand-off is.
+  requestAnimationFrame(() => { $("chart").scrollLeft = $("chart").scrollWidth; });
   $("table").replaceChildren(table(["Hour", "Laptop", "Phone"], HOURS.map((h) => [hourLabel(h), minutes(l?.[h] ?? null), minutes(p?.[h] ?? null)])));
   // What costs you sleep: from the daily records' sleep lengths (exact times stay on the phone).
   const cost = sleepCost(dayRows(ps), []), says = cost ? sleepCostText(cost) : [];

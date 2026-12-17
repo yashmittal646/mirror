@@ -197,6 +197,9 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
   (overpass-api.de, via Cloud.roadMap) in ~5 km squares, so that server sees the square and the IP, never the position. Third network path
   outside Supabase. Maps are deleted when the setting is turned off or on wipe; no map or weak GPS = no warning. Location needs Mirror opened once
   after a restart (like the camera). Only today's count is kept, on the phone. Riding/driving not built. Phone 0.2.17 (code 19).
+- 2026-12-17, user's request ("cluttered and fugly" on a phone): the website's phone layout (last block of web/static/style.css, max-width 700px):
+  report shows the week's numbers first, findings after, nights as a sideways strip, chart opens at the evening; landing scroll shortened; the
+  Android download leads. Headings with .stretch must stay on one line at their widest. Computer layout nearly unchanged; next.html untouched.
 - 2026-12-01, user's request (shared/src/sessions.ts): games (Android CATEGORY_GAME, PC game exes, game sites) get
   "ask how long" on open, total quiet during the session (no nudges, no phone camera checks), and a covering
   "Time's up" card with "Close it" (phone: home screen; Chrome: close tab; Windows: WM_CLOSE) or one "5 more minutes";
