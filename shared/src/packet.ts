@@ -93,7 +93,13 @@ export function validatePacket(x: unknown): ParseResult {
   // 120 allows the repeated hour when clocks go back.
   if (!Array.isArray(p.hourlyDoom) || p.hourlyDoom.length !== 24 || !p.hourlyDoom.every((m) => int(m, 120))) return bad("Bad hourlyDoom");
   const q = p as unknown as DevicePacket;
-  if (q.hourlyDoom.reduce((a, b) => a + b, 0) !== q.doomMin) return bad("Hourly totals do not add up");
+  // Until 0.3.0, "This is study" after midnight left its minutes in the hours before midnight: take them out, last hour first.
+  let extra = q.hourlyDoom.reduce((a, b) => a + b, 0) - q.doomMin;
+  if (extra > 0) {
+    q.hourlyDoom = [...q.hourlyDoom]; q.lateDoomMin = Math.min(q.lateDoomMin, q.doomMin);
+    for (let i = 0; i < 24; i++) { const h = (27 - i) % 24, take = Math.min(extra, q.hourlyDoom[h]!); q.hourlyDoom[h]! -= take; extra -= take; }
+  }
+  if (extra) return bad("Hourly totals do not add up");
   if (q.doomMin > q.screenMin || q.lateNightMin > q.screenMin || q.lateDoomMin > q.doomMin || q.lateDoomMin > q.lateNightMin) return bad("Totals are inconsistent");
   return { ok: true, packet: q };
 }

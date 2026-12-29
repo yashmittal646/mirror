@@ -33,7 +33,7 @@ test("packet round trip via QR text and file", () => {
 });
 
 test("hostile packets rejected", () => {
-  const bad: object[] = [{ ...good, v: 2 }, { ...good, screenMin: -1 }, { ...good, screenMin: 1e9 }, { ...good, doomMin: 5 }, { ...good, date: "2026-02-30" }, { ...good, hourlyDoom: [1] }, { ...good, demo: "no" }, { ...good, lateDoomMin: 50 }];
+  const bad: object[] = [{ ...good, v: 2 }, { ...good, screenMin: -1 }, { ...good, screenMin: 1e9 }, { ...good, doomMin: 25 }, { ...good, date: "2026-02-30" }, { ...good, hourlyDoom: [1] }, { ...good, demo: "no" }, { ...good, lateDoomMin: 50 }];
   for (const b of bad) assert.equal(parsePacket(JSON.stringify(b)).ok, false, JSON.stringify(b));
   for (const s of ["", "null", "[]", "https://evil.example", "x".repeat(9999)]) assert.equal(parsePacket(s).ok, false);
   // A wrong extra value is dropped; the day's totals stay.

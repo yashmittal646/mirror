@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addFace, newTrack, samplePackets, step, toPacket, validatePacket, type FaceState } from "@mirror/shared";
+import { addFace, newTrack, reclaim, samplePackets, step, toPacket, validatePacket, type FaceState } from "@mirror/shared";
 
 const base = () => samplePackets(Date.UTC(2026, 10, 20, 12), 1)[0]!;
 
@@ -35,4 +35,18 @@ test("a day records study and waste minutes by kind, nudges, and face results", 
   assert.deepEqual(p.wasteKinds, { shortVideo: 2, social: 0, video: 0, browse: 1, news: 0 });
   assert.deepEqual(p.face, { checks: 1, drowsy: 1, restless: 0, focus: 50, smiling: 1, frowning: 0 });
   assert.equal(validatePacket(p).ok, true);
+});
+test("'This is study' after midnight also takes the minutes from before midnight, so the day still adds up", () => {
+  const t0 = new Date(2026, 10, 20, 23, 40).getTime();
+  let track = newTrack();
+  for (let i = 0; i < 40; i++) track = step(track, { now: t0 + i * 60000, active: true, category: "shortVideo", switches: 0, slouching: null, kind: "waste" }).track;
+  const [date, day] = Object.entries(track.days)[0]!, fixed = reclaim(day, 35, "shortVideo", 0), p = toPacket(date, fixed, false, t0);
+  assert.equal(p.doomMin, 5);
+  assert.equal(p.hourlyDoom.reduce((a, b) => a + b, 0), 5);
+  assert.equal(p.lateDoomMin, 5);
+  assert.equal(fixed.hourlyWaste!.reduce((a, b) => a + b, 0), 5);
+  assert.equal(validatePacket(p).ok, true);
+  // A day an older Mirror already saved that way is repaired when read, not lost.
+  const old = validatePacket({ ...p, hourlyDoom: day.hourlyDoom, lateDoomMin: day.lateDoomMin });
+  assert.ok(old.ok); assert.equal(old.packet.hourlyDoom[23], 5); assert.equal(old.packet.hourlyDoom[0], 0); assert.equal(old.packet.lateDoomMin, 5);
 });

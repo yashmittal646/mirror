@@ -46,14 +46,21 @@ export function reclaim(d: Day, min: number, category: Category, hour: number): 
   n.studyMin = (n.studyMin ?? 0) + m;
   const k = category as keyof WasteKinds;
   if (n.wasteKinds && k in n.wasteKinds) n.wasteKinds[k] = Math.max(0, n.wasteKinds[k] - m);
+  // A day runs 04:00 to 04:00, so after midnight the hours before it count too.
+  const back = Array.from({ length: 24 }, (_, i) => (hour - i + 24) % 24);
   let move = m;
-  for (let h = hour; move > 0 && h >= 0 && n.hourlyWaste; h--) {
+  for (const h of back) {
+    if (move <= 0 || !n.hourlyWaste) break;
     const take = Math.min(move, n.hourlyWaste[h] ?? 0);
     n.hourlyWaste[h]! -= take; n.hourlyStudy ??= hours24(); n.hourlyStudy[h]! += take; move -= take;
   }
   let left = Math.min(m, n.doomMin);
   n.doomMin -= left;
-  for (let h = hour; left > 0 && h >= 0; h--) { const take = Math.min(left, n.hourlyDoom[h] ?? 0); n.hourlyDoom[h]! -= take; left -= take; }
+  for (const h of back) {
+    const take = Math.min(left, n.hourlyDoom[h] ?? 0);
+    n.hourlyDoom[h]! -= take; left -= take;
+    if (isLateNight(h)) n.lateDoomMin = Math.max(0, n.lateDoomMin - take);
+  }
   return n;
 }
 /** Advance one minute. Pure, so the same code runs on the real and demo clocks. */
