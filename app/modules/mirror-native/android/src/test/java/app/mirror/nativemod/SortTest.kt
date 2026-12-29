@@ -31,6 +31,15 @@ class SortTest {
     assertEquals("ended early on one device", listOf(1_000L to 2_000L), Breaks.merge(listOf(1_000L to 9_000L), listOf(1_000L to 2_000L), 3_000L))
   }
 
+  @Test fun howLongYouHaveBeenThere() {
+    assertEquals("all of it, across the notification shade", 0L, Sort.stay(listOf(s("insta", 0, 20), Span("insta", 20 * 60_000L + 2_000, 55 * 60_000L))))
+    assertEquals("not the app before", 20 * 60_000L, Sort.stay(listOf(s("reddit", 0, 20), s("insta", 20, 23))))
+    assertEquals("not an earlier visit", 9 * 60_000L, Sort.stay(listOf(s("insta", 0, 5), s("insta", 9, 12))))
+    assertEquals("not the lecture before", 40 * 60_000L, Sort.stay(tag(s("yt", 0, 45), lectures = listOf(0L to 40 * 60_000L))))
+    assertEquals("not a break", 30 * 60_000L, Sort.stay(Breaks.tag(listOf(s("insta", 0, 31)), listOf(0L to 30 * 60_000L))))
+    assertEquals(null, Sort.stay(emptyList()))
+  }
+
   @Test fun dependsOnTheVisit() {
     assertEquals("a quick reply", listOf(s("chat", 0, 3)), tag(s("chat", 0, 3)))
     assertEquals("a long one", listOf(s("chat#waste", 0, 12)), tag(s("chat", 0, 12)))

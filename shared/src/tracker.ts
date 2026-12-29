@@ -34,7 +34,7 @@ export const newDay = (): Day => ({ screenMin: 0, doomMin: 0, lateNightMin: 0, l
 export const newTrack = (): Track => ({ days: {}, recentSwitches: [], feedMin: 0, aboveMin: 0, lastNudge: 0, intentUntil: 0, score: 0, parts: null });
 
 /** Off-screen study (timer, added afterwards, or confirmed): counts as study, and is kept apart as offMin. */
-export const addOff = (d: Day, min: number): Day => ({ ...d, studyMin: Math.min(1440, (d.studyMin ?? 0) + min), offMin: (d.offMin ?? 0) + min });
+export const addOff = (d: Day, min: number): Day => ({ ...d, studyMin: Math.max(0, Math.min(1440, (d.studyMin ?? 0) + min)), offMin: Math.max(0, (d.offMin ?? 0) + min) });
 
 /**
  * "This is study": the last `min` minutes counted as time-wasting move to study, so a mistake costs nothing.

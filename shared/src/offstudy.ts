@@ -15,7 +15,7 @@ export type Gap = [from: number, to: number | null, why: GapWhy];
 export interface OffSession { since: number; by: Place; auto?: true; endedAt?: number; okAt?: number }
 /** One device's view: `d` wrote it at `at`. */
 export interface OffNote { d: Place; s: OffSession; gaps: Gap[]; at: number }
-export const OFF = { otherMs: 2 * 60000, longPauseMs: 20 * 60000, firstAskMs: 90 * 60000, askEveryMs: 60 * 60000, answerMs: 10 * 60000, creditMs: 10 * 60000, staleMs: 10 * 60000, maxGaps: 40 };
+export const OFF = { otherMs: 2 * 60000, longPauseMs: 20 * 60000, firstAskMs: 90 * 60000, askEveryMs: 60 * 60000, answerMs: 10 * 60000, creditMs: 10 * 60000, staleMs: 10 * 60000, lateAskMs: 3 * 3600000, maxGaps: 40 };
 export type OffEnd = "stopped" | "paused" | "unanswered" | "camera" | "day";
 export interface OffState { s: OffSession; running: boolean; paused: GapWhy | "break" | null; endAt: number | null; why: OffEnd | null; min: number; askAt: number | null }
 
@@ -121,7 +121,41 @@ export function offTrack(gaps: Gap[], kind: "study" | "waste" | "other" | null, 
   if (kind === "other" && now - otherSince >= OFF.otherMs) g = addGap(g, otherSince, "other");
   return g;
 }
-/** Minutes to credit on this device: the session it started has ended, and others' late pauses have had 10 minutes to arrive. Null: nothing (yet). */
+/**
+ * What your other devices last said about the session of `since`: heard just now, or kept from before. Their live notes hold only
+ * the latest session, so without this a pause made there would be forgotten once the timer is started again.
+ */
+export const keepNotes = (kept: OffNote[], heard: OffNote[], since: number): OffNote[] =>
+  [...heard, ...kept.filter((k) => !heard.some((h) => h.d === k.d && h.s.since === since))].filter((n) => n.s.since === since);
+/** What every device says about the session you share now: this one, and the latest from each of the others. */
+export function offAll(mine: OffNote | null, kept: OffNote[], heard: OffNote[]): OffNote[] {
+  const s = heard.reduce<OffSession | null>((a, n) => mergeSession(a, n.s), mine?.s ?? null);
+  return s ? [...(mine ? [mine] : []), ...keepNotes(kept, heard, s.since)] : [];
+}
+/** What the device that started a session has added for it so far. */
+export interface OffPaid { since: number; min: number }
+/**
+ * Minutes to add now for an ended session, or to take back. They count the moment you stop, and are put right when another device's
+ * pause, stop or "Still studying" arrives later: for a day, because breaks are remembered for only a few.
+ */
+export function offDue(st: OffState | null, paid: OffPaid | null | undefined, now: number): number {
+  if (!st || st.endAt === null) return 0;
+  if (paid?.since !== st.s.since) return st.min;
+  return now < st.endAt + 86400000 ? st.min - paid.min : 0;
+}
+/**
+ * Running, or stopped only because nobody answered "Still studying?". A phone or laptop that slept through the question asks in the
+ * hours after, and a yes then counts the time since. Pauses are noted meanwhile, so it counts only study.
+ */
+export const offOpen = (st: OffState, now: number): boolean => st.running || (st.why === "unanswered" && st.s.endedAt === undefined && now - st.endAt! < OFF.lateAskMs);
+/** When "Still studying?" was due, or null: not yet, or too late to ask. */
+export function offAsk(st: OffState, now: number): number | null {
+  const at = st.running ? st.askAt : st.endAt;
+  return offOpen(st, now) && at !== null && now >= at ? at : null;
+}
+export const offQuestion = (st: OffState): string => st.running ? `Your off-screen study timer has run ${st.min} minutes. With no answer in 10 minutes it stops at this point.`
+  : `Your off-screen study timer stopped at ${st.min} minutes, because nobody answered. Press Still studying to count the time since.`;
+/** Windows: minutes to credit once the session it started has ended and others' late pauses have had 10 minutes to arrive. Null: nothing (yet). */
 export function offCredit(st: OffState | null, me: Place, now: number, done: number[]): { since: number; min: number } | null {
   if (!st || st.running || st.s.by !== me || st.endAt === null || now < st.endAt + OFF.creditMs || done.includes(st.s.since)) return null;
   return { since: st.s.since, min: st.min };

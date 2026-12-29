@@ -125,3 +125,34 @@ test("a device's own pauses: time-wasters at once, other apps after 2 minutes, s
   assert.deepEqual([d.studyMin, d.offMin], [90, 60]);
   assert.ok(!("offMin" in toPacket("2026-12-14", d, false, at(12))), "the split stays on the device");
 });
+
+test("minutes count the moment you stop, and are put right by what another device says later", async () => {
+  const { offDue, offAsk, offOpen, addOff, newDay } = await import("@mirror/shared");
+  const ended = offState([note({ ...s10, endedAt: at(11) })], [], at(11))!;
+  assert.equal(offDue(ended, null, at(11)), 60, "at once");
+  assert.equal(offDue(ended, { since: at(10), min: 60 }, at(11, 5)), 0, "once");
+  assert.equal(offDue(ended, { since: at(9), min: 25 }, at(11)), 60, "the round before is another matter");
+  const paused = offState([note({ ...s10, endedAt: at(11) }), note(s10, [[at(10, 20), at(10, 35), "waste"]], at(11, 5), "phone")], [], at(11, 5))!;
+  assert.equal(offDue(paused, { since: at(10), min: 60 }, at(11, 5)), -15, "a pause on the phone, heard late");
+  assert.equal(offDue(paused, { since: at(10), min: 60 }, at(11) + 25 * 3600000), 0, "not days later");
+  assert.equal(offDue(paused, null, at(11) + 60 * 3600000), 45, "a laptop closed for the weekend still adds it");
+  assert.equal(offDue(offState([note(s10)], [], at(11)), null, at(11)), 0, "nothing while it runs");
+  const unanswered = offState([note(s10)], [], at(11, 45))!, late = offState([note({ ...s10, okAt: at(11, 45), endedAt: at(12, 30) })], [], at(12, 30))!;
+  assert.deepEqual([offDue(unanswered, null, at(11, 45)), offDue(late, { since: at(10), min: 90 }, at(12, 30))], [90, 60], "a late yes counts the time since");
+  assert.deepEqual([offAsk(offState([note(s10)], [], at(11, 29))!, at(11, 29)), offAsk(offState([note(s10)], [], at(11, 31))!, at(11, 31))], [null, at(11, 30)]);
+  assert.equal(offAsk(offState([note(s10)], [], at(12, 40))!, at(12, 40)), at(11, 30), "slept through it: asked later");
+  assert.equal(offAsk(offState([note(s10)], [], at(14, 40))!, at(14, 40)), null, "but not in the evening");
+  assert.equal(offAsk(offState([note({ ...s10, endedAt: at(12) })], [], at(12))!, at(12)), null, "nor once you've stopped it");
+  assert.deepEqual([at(11), at(12), at(14, 40)].map((t) => offOpen(offState([note(s10)], [], t)!, t)), [true, true, false], "pauses are noted until it's too late to ask");
+  const d = addOff(addOff(newDay(), 90), -100);
+  assert.deepEqual([d.studyMin, d.offMin], [0, 0]);
+});
+test("what another device said about a round is kept when its note moves on", async () => {
+  const { keepNotes, offAll } = await import("@mirror/shared");
+  const old = note(s10, [[at(10, 20), at(10, 35), "waste"]], at(11), "phone"), next = note({ since: at(11, 5), by: "phone" }, [], at(11, 6), "phone"), newer = note(s10, [], at(11, 2), "phone");
+  assert.deepEqual(keepNotes([old], [next], at(10)), [old], "still known for the round it was about");
+  assert.deepEqual(keepNotes([old], [newer], at(10)), [newer], "the latest word wins");
+  assert.deepEqual(keepNotes([old], [next], at(11, 5)), [next]);
+  assert.deepEqual(offAll(note(s10), [old], [next]).map((n) => [n.d, n.s.since]), [["desktop", at(10)], ["phone", at(11, 5)]], "a round just started elsewhere shows at once");
+  assert.deepEqual(offAll(null, [], []), []);
+});

@@ -200,6 +200,33 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
 - 2026-12-17, user's request ("cluttered and fugly" on a phone): the website's phone layout (last block of web/static/style.css, max-width 700px):
   report shows the week's numbers first, findings after, nights as a sideways strip, chart opens at the evening; landing scroll shortened; the
   Android download leads. Headings with .stretch must stay on one line at their widest. Computer layout nearly unchanged; next.html untouched.
+- 2026-12-28/29, user's request ("redesign the mobile application and the browser extension ... do not delete the previous version"; "user
+  accessibility also matters"; "analyze what needs to be there what does not ... see it for yourself"): the new look, "Iris", on the phone
+  (app/src/iris/) and in Chrome (extension/src/new, static/new) is the default; the classic look stays whole behind a switch (phone You > Look,
+  popup Settings; back: classic settings > Look, popup footer). Tag `classic-look` = the last commit before. Windows and the website keep their
+  look and words. Design note with the item-by-item analysis: docs/superpowers/specs/2026-12-28-iris-redesign-design.md.
+  The day is an eye (shared/src/iris.ts, Kotlin Iris.kt, parity via iris-vectors.json): one tuft per ten minutes on a 24-hour dial, minutes left
+  of the daily limit in the middle, lids green, yellow from 60 %, red past it, pink on a break; dark 20:00-06:00. Colours only in skinFor.
+  Words of the new look: reminder (never nudge), time-wasters, studied, long scrolling (never doom or hooked), study timer, 1h 15m, 2:05 pm,
+  "linked, not proven". Sentences both looks share are reworded by plainly() and buttonName() (same lists in Kotlin) and the `eye` words in
+  nudge-lines.json: "This is study" reads "I'm studying", "Not for an hour" reads "Mute for an hour", "Welcome back" reads "While you were away".
+  New look only: setup asks for the limit and leaves the camera to the posture page; Chrome's icon shows minutes left; finished days are green
+  or red; Settings says why a reminder was held back. Phone cards ignore taps in their first half second; the Back key presses a lone OK, Done
+  or the wheel's Back, and is never a way past a scrolling reminder.
+  Both looks: nights older than Android's log are kept 90 days (keepNights), "last night" is the night you woke up from (finishedNight; it used to
+  vanish from the late reminder after 18:00), a pattern is stated only when days differed by 30+ minutes, a break that ran out speaks before
+  a scrolling nudge, "minutes in a row" are one stay in one app (extension/src/runs.ts, Kotlin Sort.stay), starting the study timer again within
+  10 minutes keeps the round before (offBank, OffStudy.credit), a day counted on the phone replaces its downloaded copy (ownDays), no study or no
+  time-wasters on a phone day is 0. Phone 0.3.0 (code 20), extension 0.4.0; not released yet.
+- 2026-12-29, study timer reworked on the phone and in Chrome (shared offDue, offOpen, keepNotes; Kotlin OffStudy.kt): minutes count the moment it
+  stops and are corrected for 24 h when another device's pause or stop arrives late; a phone that slept or a shut lid no longer turns the whole
+  stretch into a pause (`looked`); "Still studying?" is also asked late, up to 3 hours after it stopped, and after that starts a new round; a break
+  doesn't end it; the evening question leaves out times the timer ran (offRounds). Also: reminders name the real app instead of "This app";
+  counting is right with reminders never turned on (setConfig); without internet the laptop's last known minutes stay (othersToday); a device removed
+  on the website can sign in again (new device id); signing out clears the other devices' minutes and re-sends days to the next account; the look
+  can't be switched while new recovery words are on the screen; a wrong extra value in a synced day (blinks, face, pickups…) costs only that
+  value, not the whole day (validatePacket), and days left out are mentioned once. Windows still has the old behaviour in four places: minutes in a row join two
+  time-wasters, a quickly restarted study timer loses the round before, a PC asleep with something in front, and a removed PC can't come back.
 - 2026-12-01, user's request (shared/src/sessions.ts): games (Android CATEGORY_GAME, PC game exes, game sites) get
   "ask how long" on open, total quiet during the session (no nudges, no phone camera checks), and a covering
   "Time's up" card with "Close it" (phone: home screen; Chrome: close tab; Windows: WM_CLOSE) or one "5 more minutes";

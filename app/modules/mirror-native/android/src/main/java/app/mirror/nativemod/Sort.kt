@@ -31,6 +31,16 @@ object Sort {
     return spans.map { if (it in mine) it.copy(pkg = it.pkg.substringBefore('#') + "#visit") else it }
   }
 
+  /**
+   * When what's in front now began, however long ago. Gaps under 3 seconds (the notification shade) belong to it; a
+   * lecture or a break before it doesn't.
+   */
+  fun stay(spans: List<Span>): Long? {
+    var since = spans.lastOrNull()?.start ?: return null
+    for (s in spans.dropLast(1).asReversed()) { if (s.pkg == spans.last().pkg && since - s.end < 3_000) since = s.start else break }
+    return since
+  }
+
   fun tag(spans: List<Span>, videoApp: String, lectures: List<Pair<Long, Long>>, lecturesFrom: Long, depends: Set<String>, study: Set<String>, isGame: (String) -> Boolean): List<Span> {
     val studied = spans.filter { it.pkg in study }
     val long = HashSet<Span>()

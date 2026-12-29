@@ -45,7 +45,24 @@ export function sleepByDay(spans: Asleep[]): Record<string, { min: number; sourc
   }
   return out;
 }
+/** Nights are kept this long: enough for patterns, which need 10 or more. */
+const KEEP_NIGHTS = 90;
+/**
+ * The nights to keep after working them out afresh. Android's log goes back about a week: nights before it begins (`logFrom`;
+ * null when it couldn't be read) keep what was found then, or patterns would never gather enough nights. Nights the log still
+ * covers from 18:00 on, as estimateSleep needs, follow the new estimate. `watch`: whether a watch's nights are wanted. Your own corrections always win.
+ */
+export function keepNights(saved: Record<string, Sleep>, fresh: Record<string, Sleep>, logFrom: number | null, watch: boolean, now: number): Record<string, Sleep> {
+  const out = { ...fresh }, begins = logFrom === null ? null : dayKey(logFrom + 10 * 3600000), oldest = dayKey(now - KEEP_NIGHTS * 86400000);
+  for (const [date, n] of Object.entries(saved)) if (n.from === "you" || (date >= oldest && !out[date] && (begins === null || date < begins) && (watch || n.from !== "health"))) out[date] = n;
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
 /** The night just gone: yesterday's date until 18:00 and today's after. */
 export function lastNight(now: number): string {
   return dayKey(at(now, new Date(now).getHours() >= 18 ? 0 : -1, 12));
+}
+/** "Last night" as people mean it: the night you woke up from. In the evening and after midnight the next one isn't over yet. */
+export function finishedNight(now: number): string {
+  const h = new Date(now).getHours();
+  return dayKey(at(now, h < 4 ? -2 : -1, 12));
 }

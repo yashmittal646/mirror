@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The break wheel on the new look's nudge: Mirror's letters, no divider lines (EyeCard.kt). -->
+  <style name="MirrorWheel" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+    <item name="android:fontFamily">@font/mirror_head</item>
+    <item name="android:colorControlNormal">@android:color/transparent</item>
+  </style>
+  <!-- After 8 pm. Before Android 10 a wheel's numbers can only get their colour from its theme. -->
+  <style name="MirrorWheelNight" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <item name="android:fontFamily">@font/mirror_head</item>
+    <item name="android:colorControlNormal">@android:color/transparent</item>
+  </style>
+</resources>

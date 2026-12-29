@@ -358,6 +358,190 @@
     "text": "Kal raat 5h 40m soya tha. Netflix ka har minute aaj ki neend se kat raha hai.",
     "id": "friendSleep"
    }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "voice": "blunt",
+    "minutesHere": 3,
+    "studyLabel": "your lecture on YouTube",
+    "studyMin": 18,
+    "studyAgoMin": 1,
+    "eye": true
+   },
+   "expect": {
+    "title": "Back to your lecture on YouTube?",
+    "text": "You were 18 minutes into your lecture on YouTube. It's easiest to pick up now, while it's fresh.",
+    "id": "lecture"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "limit": 75,
+    "usedToday": 70,
+    "minutesHere": 4,
+    "eye": true
+   },
+   "expect": {
+    "title": "5 minutes left today",
+    "text": "You've used 1h 10m of your 1h 15m for today. One long scroll on Instagram would use up the rest.",
+    "id": "limitClose"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "limit": 75,
+    "usedToday": 83,
+    "wasteToday": 83,
+    "voice": "blunt",
+    "nudgesToday": 1,
+    "eye": true
+   },
+   "expect": {
+    "title": "8 minutes over",
+    "text": "You set your limit at 1h 15m, and Instagram is past it now.",
+    "id": "bluntOver"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "limit": 60,
+    "usedToday": 121,
+    "wasteToday": 121,
+    "eye": true
+   },
+   "expect": {
+    "title": "Past your limit",
+    "text": "2h 1m on time-wasters today, 1h 1m over the 1 hour you set yourself. Stop here and tomorrow starts clean.",
+    "id": "limitOver"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "wasteToday": 95,
+    "minutesHere": 25,
+    "eye": true
+   },
+   "expect": {
+    "title": "1h 35m today",
+    "text": "That's your time on time-wasters so far, as long as 2 lectures. Close Instagram and keep the rest of the day.",
+    "id": "wasteDay"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "minutesHere": 25,
+    "eye": true
+   },
+   "expect": {
+    "title": "25 minutes on Instagram",
+    "text": "All in one go. Close it here, or take a break on purpose.",
+    "id": "here"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "elsewhere": "Your laptop was on a lecture 2 minutes ago.",
+    "eye": true
+   },
+   "expect": {
+    "title": "Back to studying?",
+    "text": "Your laptop was on a lecture 2 minutes ago. Pick that back up while it's fresh.",
+    "id": "elsewhere"
+   }
+  },
+  {
+   "facts": {
+    "app": "A film or show",
+    "hour": 15,
+    "minute": 20,
+    "eye": true
+   },
+   "expect": {
+    "title": "Ten minutes without it?",
+    "text": "Close this for ten minutes. If you still want it after that, it'll still be there.",
+    "id": "small"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 23,
+    "minute": 40,
+    "sleepMin": 365,
+    "eye": true
+   },
+   "expect": {
+    "title": "It's 23:40",
+    "text": "Last night you slept 6h 05m. Every minute of Instagram now comes out of tonight.",
+    "id": "lateSleep"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "voice": "friend",
+    "limit": 75,
+    "usedToday": 83,
+    "eye": true
+   },
+   "expect": {
+    "title": "Limit cross ho gayi yaar",
+    "text": "Aaj 1h 23m ho gaye, limit 1h 15m ki thi. Yahin rok dete hain?",
+    "id": "friendOver"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "voice": "friend",
+    "minutesHere": 25,
+    "eye": true
+   },
+   "expect": {
+    "title": "25 minutes ho gaye",
+    "text": "Instagram pe 25 minutes nikal gaye. Ek glass paani pee le, phir sochna.",
+    "id": "friendHere"
+   }
+  },
+  {
+   "facts": {
+    "app": "Instagram",
+    "hour": 15,
+    "minute": 20,
+    "limit": 75,
+    "usedToday": 74,
+    "eye": true
+   },
+   "expect": {
+    "title": "1 minute left today",
+    "text": "You've used 1h 14m of your 1h 15m for today. One long scroll on Instagram would use up the rest.",
+    "id": "limitClose"
+   }
   }
  ]
 }

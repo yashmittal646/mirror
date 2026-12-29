@@ -11,6 +11,8 @@ interface Native {
   hasUsageAccess(): boolean;
   openUsageSettings(): void;
   startWatch(config: string): Promise<void>;
+  /** The lists and your rules, for sorting today's apps while the watcher is off. */
+  setConfig(config: string): void;
   stopWatch(forget: boolean): Promise<void>;
   watchOn(): boolean;
   testNudge(): void;
@@ -53,6 +55,8 @@ interface Native {
   offState(): string | null;
   offNotes(): string;
   offDays(): string;
+  /** When the study timer ran, as JSON [from, to] pairs. */
+  offRounds(): string;
   offAdd(yesterday: boolean, min: number, screenMin: number): number;
   eveningAsk(): boolean;
   /** Nudge lines and how they did: { id: [shown, sent you back] } as JSON. */
@@ -80,6 +84,8 @@ interface Native {
   takePostureFine(): number;
   /** Your other devices' live notes as JSON (empty list when not signed in). */
   liveNotes(): Promise<string>;
+  /** Their minutes today as last heard, as JSON {day, waste, study}: for when the notes can't be read. */
+  othersToday(): string;
   /** What nudges may mention: your daily limit, today's doom-scrolling (all devices) and last night's sleep. */
   setNudgeFacts(json: string): void;
   /** Whether Android lets Mirror keep running (no battery optimisation), and the screen to allow it. */
@@ -91,6 +97,11 @@ interface Native {
   voice(): string;
   setVoice(voice: string): void;
   setBlunt(on: boolean): void;
+  /** Which look the nudge cards and the widget wear: "new" or "classic" (look.ts), and when the new one goes dark: "night", "always" or "never". */
+  setLook(look: string): void;
+  setDim(dim: string): void;
+  /** Android asks whether to put Mirror's widget on the home screen. False if this launcher can't. */
+  pinWidget(): boolean;
 }
 export const Native = requireNativeModule<Native>("MirrorNative");
 export interface Look { aspect: number; people: number; points: Point[] }

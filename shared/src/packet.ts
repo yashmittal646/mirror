@@ -77,8 +77,8 @@ export function validatePacket(x: unknown): ParseResult {
   const p = Object.fromEntries(Object.entries(x).filter(([k]) => known.includes(k)));
   if (p.v !== 1 || (p.device !== "laptop" && p.device !== "phone")) return bad("Unsupported packet version or device");
   if (!KEYS.every((k) => Object.hasOwn(p, k))) return bad("Missing fields");
-  const optional = badOptional(p);
-  if (optional) return bad(optional);
+  // One value a camera or an older Mirror got wrong costs that value, not the whole day.
+  for (const k of OPTIONAL) if (badOptional(k === "nudgeBack" ? { nudges: p.nudges, nudgeBack: p.nudgeBack } : { [k]: p[k] })) p[k] = null;
   if (typeof p.date !== "string" || !/^20\d\d-\d\d-\d\d$/.test(p.date)) return bad("Bad date");
   const d = new Date(p.date + "T00:00:00Z");
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== p.date) return bad("Bad date");
@@ -87,9 +87,9 @@ export function validatePacket(x: unknown): ParseResult {
   for (const k of ["screenMin", "doomMin", "lateNightMin", "lateDoomMin"]) if (!int(p[k], 1500)) return bad(`Bad ${k}`);
   if (!int(p.switches, 100000)) return bad("Bad switches");
   for (const [k, max] of [["slouchMin", 1500], ["presenceMin", 1500], ["breaks", 300]] as const)
-    if (p[k] !== null && !int(p[k], max)) return bad(`Bad ${k}`);
-  if (p.blinkPerMin !== null && !(typeof p.blinkPerMin === "number" && p.blinkPerMin >= 0 && p.blinkPerMin <= 120)) return bad("Bad blinkPerMin");
-  if (p.sleepMin !== null && (p.device !== "phone" || !int(p.sleepMin, 1440))) return bad("Bad sleepMin");
+    if (!int(p[k], max)) p[k] = null;
+  if (!(typeof p.blinkPerMin === "number" && p.blinkPerMin >= 0 && p.blinkPerMin <= 120)) p.blinkPerMin = null;
+  if (p.device !== "phone" || !int(p.sleepMin, 1440)) p.sleepMin = null;
   // 120 allows the repeated hour when clocks go back.
   if (!Array.isArray(p.hourlyDoom) || p.hourlyDoom.length !== 24 || !p.hourlyDoom.every((m) => int(m, 120))) return bad("Bad hourlyDoom");
   const q = p as unknown as DevicePacket;

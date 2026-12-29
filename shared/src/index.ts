@@ -7,6 +7,7 @@ export * from "./cloud.ts";
 export * from "./report.ts";
 export * from "./tracker.ts";
 export * from "./phone.ts";
+export * from "./iris.ts";
 export * from "./posture.ts";
 export * from "./sleep.ts";
 export * from "./blink.ts";

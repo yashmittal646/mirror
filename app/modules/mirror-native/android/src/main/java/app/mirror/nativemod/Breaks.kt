@@ -4,10 +4,10 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The phone's copy of shared/src/breaks.ts: "I'm on a break", on any of your devices. Times only, kept 4 days. */
+/** The phone's copy of shared/src/breaks.ts: "I'm on a break", on any of your devices. Times only, kept 8 days: Week draws the last seven from Android's own log. */
 object Breaks {
   private const val DAY_MS = 120 * 60_000L
-  private const val KEEP_MS = 4 * 86_400_000L
+  private const val KEEP_MS = 8 * 86_400_000L
   private const val AWAY_MS = 2 * 60_000L
   private const val NOTE_LATE_MS = 3 * 60_000L
 
@@ -15,7 +15,7 @@ object Breaks {
     .map { Pair(it.optLong(0), it.optLong(1)) }.filter { it.first > 0 && it.second - it.first in 0..DAY_MS }
   /** One ended early on any device is ended on all. */
   fun merge(mine: List<Pair<Long, Long>>, theirs: List<Pair<Long, Long>>, now: Long): List<Pair<Long, Long>> =
-    (mine + theirs).filter { it.second > now - KEEP_MS }.groupBy { it.first }.map { (a, l) -> Pair(a, l.minOf { it.second }) }.sortedBy { it.first }.takeLast(30)
+    (mine + theirs).filter { it.second > now - KEEP_MS }.groupBy { it.first }.map { (a, l) -> Pair(a, l.minOf { it.second }) }.sortedBy { it.first }.takeLast(60)
   /** Time on a break is tagged "#break", so it doesn't count as wasted. Study videos stay study. */
   fun tag(spans: List<Span>, breaks: List<Pair<Long, Long>>): List<Span> = spans.flatMap { s ->
     if (s.pkg.endsWith("#study") || s.pkg.endsWith("#visit")) return@flatMap listOf(s)

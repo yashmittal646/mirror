@@ -14,7 +14,8 @@ import org.json.JSONObject
  */
 object OffStudy {
   const val OTHER = 120_000L; const val LONG = 1_200_000L; const val FIRST = 5_400_000L; const val EVERY = 3_600_000L
-  const val ANSWER = 600_000L; const val CREDIT = 600_000L; const val STALE = 600_000L; const val MAX_GAPS = 40
+  const val ANSWER = 600_000L; const val STALE = 600_000L; const val MAX_GAPS = 40
+  const val LATE_ASK = 10_800_000L; private const val DAY = 86_400_000L
 
   data class Gap(val from: Long, val to: Long?, val why: String)
   data class Session(val since: Long, val by: String, val auto: Boolean = false, val endedAt: Long? = null, val okAt: Long? = null)
@@ -95,6 +96,24 @@ object OffStudy {
     return g
   }
 
+  /** What the phone has added so far for a session it started. */
+  data class Paid(val since: Long, val min: Int)
+  /** Minutes to add now for an ended session, or to take back when another device's pause or stop arrived later (offDue in offstudy.ts). */
+  fun due(st: State?, paid: Paid?, now: Long): Int {
+    val end = st?.endAt ?: return 0
+    if (paid?.since != st.s.since) return st.min
+    return if (now < end + DAY) st.min - paid.min else 0
+  }
+  /** Running, or stopped only because nobody answered a question that can still be answered (offOpen in offstudy.ts). */
+  fun open(st: State, now: Long): Boolean = st.running || (st.why == "unanswered" && st.s.endedAt == null && now - st.endAt!! < LATE_ASK)
+  /** When "Still studying?" was due, or null: not yet, or too late to ask (offAsk in offstudy.ts). */
+  fun askDue(st: State, now: Long): Long? = (if (st.running) st.askAt else st.endAt)?.takeIf { open(st, now) && now >= it }
+  fun question(st: State): String = if (st.running) "Your off-screen study timer has run ${st.min} minutes. With no answer in 10 minutes it stops at this point."
+    else "Your off-screen study timer stopped at ${st.min} minutes, because nobody answered. Press Still studying to count the time since."
+  /** What the others last said about the session of `since`, heard now or kept from before (keepNotes in offstudy.ts). */
+  fun keep(kept: List<Note>, heard: List<Note>, since: Long): List<Note> =
+    (heard + kept.filter { k -> heard.none { it.d == k.d && it.s.since == since } }).filter { it.s.since == since }
+
   // ---- JSON, the same shape as the live notes' offStudy -------------------------------------------
   private fun JSONObject.long(k: String): Long? = if (has(k) && !isNull(k)) getLong(k) else null
   fun session(j: JSONObject?): Session? = j?.takeIf { it.has("since") && it.has("by") }?.let { Session(it.getLong("since"), it.getString("by"), it.optBoolean("auto"), it.long("endedAt"), it.long("okAt")) }
@@ -113,51 +132,77 @@ object OffStudy {
   private fun prefs(c: Context) = WatchService.prefs(c)
   private fun saved(c: Context) = JSONObject(prefs(c).getString("off", "{}")!!)
   private fun save(c: Context, j: JSONObject) = prefs(c).edit().putString("off", j.toString()).apply()
-  /** This phone's note, plus what the others last said (kept from the last read). */
+  private fun list(a: JSONArray?): List<Note> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { note(a.optJSONObject(it)) }
+  private fun list(n: List<Note>) = JSONArray(n.map { noteJson(it) })
+  /** Whether the session was started on this phone: only then are its minutes added here. Before 0.3.0 it kept no note of that. */
+  private fun mine(j: JSONObject, s: Session) = if (j.has("mine")) j.getBoolean("mine") else s.by == "phone"
+  /** This phone's note, plus what the others last said about the session. */
   fun notes(c: Context, now: Long = System.currentTimeMillis()): List<Note> {
     val j = saved(c)
     val mine = session(j.optJSONObject("s"))?.let { Note("phone", it, gaps(j.optJSONArray("gaps")), now) }
-    val others = j.optJSONArray("others")?.let { a -> (0 until a.length()).mapNotNull { note(a.optJSONObject(it)) } } ?: emptyList()
-    return listOfNotNull(mine) + others
+    return listOfNotNull(mine) + list(j.optJSONArray("others"))
   }
   fun now(c: Context): State? = state(notes(c), Breaks.all(c), System.currentTimeMillis())
-  /** For the live note: null once the session ended over an hour ago. */
+  /** When the timer ran, for the evening question: those times are counted already. */
+  fun rounds(c: Context): List<Pair<Long, Long>> {
+    val a = saved(c).optJSONArray("rounds") ?: JSONArray()
+    val st = now(c)
+    return (0 until a.length()).map { a.getJSONArray(it).let { r -> Pair(r.getLong(0), r.getLong(1)) } }.filter { it.first != st?.s?.since } +
+      listOfNotNull(st?.let { Pair(it.s.since, it.endAt ?: System.currentTimeMillis()) })
+  }
+  /** For the live note. A stop stays in it for a day, so a laptop that was closed still hears of it. */
   fun liveJson(c: Context): JSONObject? {
     val now = System.currentTimeMillis()
     val n = notes(c, now).firstOrNull { it.d == "phone" } ?: return null
-    return if (now - (n.s.endedAt ?: now) < 3_600_000) noteJson(n) else null
+    return if (now - (n.s.endedAt ?: now) < DAY) noteJson(n) else null
   }
   @Synchronized fun start(c: Context) {
-    save(c, saved(c).put("s", json(Session(System.currentTimeMillis(), "phone"))).put("gaps", JSONArray()).put("other", 0).put("asked", 0))
+    val now = System.currentTimeMillis()
+    stop(c, now) // starting again ends the round before
+    save(c, saved(c).put("s", json(Session(now, "phone"))).put("gaps", JSONArray()).put("others", JSONArray()).put("mine", true).put("other", 0).put("asked", 0))
   }
+  /** Ends the session, unless it had ended before `at`, and adds its minutes. */
   @Synchronized fun stop(c: Context, at: Long = System.currentTimeMillis()) {
     val j = saved(c)
     val s = session(j.optJSONObject("s")) ?: return
-    save(c, j.put("s", json(s.copy(endedAt = at))).put("gaps", gapsJson(closeAll(gaps(j.optJSONArray("gaps")), at))))
+    save(c, j.put("s", json(s.copy(endedAt = minOf(s.endedAt ?: at, at)))).put("gaps", gapsJson(closeAll(gaps(j.optJSONArray("gaps")), at))))
+    save(c, saved(c).put("rounds", JSONArray(rounds(c).takeLast(20).map { JSONArray(listOf(it.first, it.second)) })))
+    credit(c)
   }
+  /** "Still studying": the time since the question counts too. Hours later it can't: you're studying now, so a new round starts. */
   @Synchronized fun ok(c: Context) {
+    val t = System.currentTimeMillis()
+    if (now(c)?.let { open(it, t) } != true) return start(c)
     val j = saved(c)
-    session(j.optJSONObject("s"))?.let { save(c, j.put("s", json(it.copy(okAt = System.currentTimeMillis())))) }
+    session(j.optJSONObject("s"))?.let { save(c, j.put("s", json(it.copy(okAt = t)))) }
   }
   /** From your other devices' live notes: their pauses, and the newest session. */
   @Synchronized fun learn(c: Context, live: List<JSONObject>) {
-    val theirs = live.filter { it.optString("device") != "phone" }.mapNotNull { note(it.optJSONObject("offStudy")) }
+    val heard = live.filter { it.optString("device") != "phone" }.mapNotNull { note(it.optJSONObject("offStudy")) }
+    val mine = session(saved(c).optJSONObject("s"))
+    val m = heard.fold(mine) { a, n -> merge(a, n.s) } ?: return
+    if (mine != null && m.since != mine.since) {
+      // Started again on another device: the round before had ended by then, whether or not this phone heard of it.
+      saved(c).let { save(c, it.put("others", list(keep(list(it.optJSONArray("others")), heard, mine.since)))) }
+      stop(c, m.since)
+    }
     val j = saved(c)
-    val mine = session(j.optJSONObject("s"))
-    val m = theirs.fold(mine) { a, n -> merge(a, n.s) }
-    if (m != null && m.since != mine?.since) j.put("gaps", JSONArray()).put("other", 0).put("asked", 0)
-    if (m != null) j.put("s", json(m))
-    save(c, j.put("others", JSONArray(theirs.map { noteJson(it) })))
+    if (m.since != mine?.since) j.put("gaps", JSONArray()).put("other", 0).put("asked", 0).put("mine", false)
+    save(c, j.put("s", json(m)).put("others", list(keep(list(j.optJSONArray("others")), heard, m.since))))
+    credit(c)
   }
   /** Every few seconds: what's in front on the phone (null: screen off). */
   @Synchronized fun step(c: Context, kind: String?) {
     val j = saved(c)
-    if (now(c)?.running != true) return
     val now = System.currentTimeMillis()
-    val other = if (kind == "other") j.optLong("other").takeIf { it > 0 } ?: now else 0L
+    if (state(notes(c, now), Breaks.all(c), now)?.let { open(it, now) } != true) return
+    // Asleep, switched off or closed since the last look: what was in front then ended there, not now.
+    val last = j.optLong("looked")
+    val slept = last > 0 && now - last > 180_000
+    val other = if (kind == "other") j.optLong("other").takeIf { it > 0 && !slept } ?: now else 0L
     val before = gaps(j.optJSONArray("gaps"))
-    val after = track(before, kind, now, other)
-    j.put("other", other)
+    val after = track(if (slept) closeAll(before, last) else before, kind, now, other)
+    j.put("other", other).put("looked", now)
     if (after != before) j.put("gaps", gapsJson(after))
     save(c, j)
   }
@@ -175,41 +220,54 @@ object OffStudy {
     if (add > 0) save(c, j.put("days", d.put(day, already + add)))
     return add
   }
-  /** Every minute: credit an ended session, ask "Still studying?", and say when a long pause ended it. */
+  /**
+   * Once the session has ended: adds its minutes to its day, or puts them right after news from another device (due). Called when it
+   * ends, every minute by the watcher, and when the app counts, for a phone with reminders off.
+   */
+  @Synchronized fun credit(c: Context) {
+    val j = saved(c)
+    val s = session(j.optJSONObject("s")) ?: return
+    val paid = j.optJSONObject("paid")?.let { Paid(it.getLong("since"), it.getInt("min")) }
+    // Before 0.3.0: a list of the sessions already added.
+    val before = j.optJSONArray("credited")?.let { a -> (0 until a.length()).any { a.getLong(it) == s.since } } ?: false
+    if (!mine(j, s) || (paid == null && before)) return
+    val now = System.currentTimeMillis()
+    val st = state(notes(c, now), Breaks.all(c), now)
+    if (st?.endAt == null) return
+    val due = due(st, paid, now)
+    if (due == 0 && paid?.since == s.since) return
+    val day = WatchService.dayKey(s.since)
+    val d = j.optJSONObject("days") ?: JSONObject()
+    if (due != 0) j.put("days", d.put(day, maxOf(0, d.optInt(day) + due)))
+    save(c, j.put("paid", JSONObject().put("since", s.since).put("min", st.min)))
+  }
+  /** Every minute: add an ended session, ask "Still studying?", and say when a long pause ended it. */
   @Synchronized fun minute(c: Context) {
+    credit(c)
     val st = now(c) ?: return
     val j = saved(c)
+    if (!mine(j, st.s)) return
     val now = System.currentTimeMillis()
-    val credited = j.optJSONArray("credited") ?: JSONArray()
-    val done = (0 until credited.length()).map { credited.getLong(it) }
-    if (!st.running && st.s.by == "phone" && st.endAt != null && now >= st.endAt + CREDIT && st.s.since !in done) {
-      val day = WatchService.dayKey(st.s.since)
-      val d = j.optJSONObject("days") ?: JSONObject()
-      if (st.min > 0) j.put("days", d.put(day, d.optInt(day) + st.min))
-      j.put("credited", JSONArray((done + st.s.since).takeLast(20)))
-    }
-    if (st.s.by == "phone" && st.running && st.askAt != null && now >= st.askAt && j.optLong("asked") != st.askAt) {
-      j.put("asked", st.askAt)
-      save(c, j)
-      ask(c, st.min)
-      return
-    }
-    if (st.s.by == "phone" && !st.running && st.why == "paused" && j.optLong("told") != st.s.since && now - st.endAt!! < 30 * 60_000) {
-      j.put("told", st.s.since)
+    val due = askDue(st, now)
+    if (due != null && j.optLong("asked") != due) {
+      save(c, j.put("asked", due))
+      ask(c, st)
+    } else if (!st.running && st.why == "paused" && j.optLong("told") != st.s.since && now - st.endAt!! < 30 * 60_000) {
+      save(c, j.put("told", st.s.since))
       tell(c, "Back to studying?", "Your off-screen study stopped after a 20-minute pause (${st.min} min counted). Start it again in Mirror when you're back.")
     }
-    save(c, j)
   }
-  private fun ask(c: Context, min: Int) {
-    val text = "Your off-screen study timer has run $min minutes. With no answer in 10 minutes it stops at this point."
+  private fun ask(c: Context, st: State) {
+    val text = question(st)
     if (c.getSystemService(PowerManager::class.java).isInteractive && Card.show(c, "Still studying?", text, null, null, false,
-        choices = listOf(Card.Choice("Still studying", true, false) { ok(c) }, Card.Choice("Stop", false, false) { stop(c) }), look = "break") {}) return
+        choices = listOf(Card.Choice("Still studying", true, false) { ok(c) }, Card.Choice(if (st.running) "Stop" else "Leave it", false, false) { stop(c) }), look = "break", mood = "calm") {}) return
     tell(c, "Still studying?", "$text Open Mirror to answer.")
   }
   private fun tell(c: Context, title: String, text: String) {
     val i = c.packageManager.getLaunchIntentForPackage(c.packageName)
     val open = android.app.PendingIntent.getActivity(c, 7, i, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-    c.getSystemService(NotificationManager::class.java).notify(7307, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text)
-      .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build())
+    val words = worded(c, text)
+    c.getSystemService(NotificationManager::class.java).notify(7307, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(worded(c, title)).setContentText(words)
+      .setStyle(Notification.BigTextStyle().bigText(words)).setContentIntent(open).setAutoCancel(true).build())
   }
 }

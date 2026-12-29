@@ -67,6 +67,41 @@ export function kindMinutes(spans: Span[], from: number, to: number, rules: AppR
   return { study: Math.round(out.study / 60000), waste: Math.round(out.waste / 60000) };
 }
 
+/** Ten minutes of the day: how many of them went to study, time-wasters, a break and any other use. */
+export interface Piece { study: number; waste: number; rest: number; other: number }
+export const PIECES = 144, PIECE_MIN = 10;
+const noPieces = (): Piece[] => Array.from({ length: PIECES }, () => ({ study: 0, waste: 0, rest: 0, other: 0 }));
+/** The shape of a day, from 04:00 (`from`) up to `to`, for drawing it. No app names. */
+export function dayPieces(spans: Span[], from: number, to: number, rules: AppRules = {}): Piece[] {
+  const out = noPieces(), size = PIECE_MIN * 60000;
+  for (const s of spans) {
+    const kind = phoneActivity(s.pkg, null, rules).kind, key = kind === "study" || kind === "waste" ? kind : s.pkg.endsWith("#break") ? "rest" : "other";
+    for (let t = Math.max(s.start, from), end = Math.min(s.end, to); t < end;) {
+      const i = Math.floor((t - from) / size), stop = Math.min(end, from + (i + 1) * size), p = out[i];
+      if (!p) break; // a 25-hour day, when the clocks change
+      p[key] += (stop - t) / 60000;
+      t = stop;
+    }
+  }
+  return out;
+}
+/** The same from hourly totals (by clock hour): the laptop keeps hours, not minutes. Study first, then time-wasting. */
+export function hourPieces(study: number[], waste: number[]): Piece[] {
+  const out = noPieces();
+  for (let h = 0; h < 24; h++) {
+    let at = ((h + 20) % 24) * 6, room = PIECE_MIN;
+    const last = at + 6;
+    for (const [key, min] of [["study", study[h] ?? 0], ["waste", waste[h] ?? 0]] as const) {
+      for (let left = min; left > 0 && at < last;) {
+        const take = Math.min(left, room);
+        out[at]![key] += take; left -= take; room -= take;
+        if (room <= 0) { at++; room = PIECE_MIN; }
+      }
+    }
+  }
+  return out;
+}
+
 /** Runs the same scoring as the laptop, minute by minute, over recorded foreground spans. */
 export function trackPhone(spans: Span[], from: number, to: number, rules: AppRules = {}): Track {
   let track = newTrack(), last = "", i = 0;
@@ -104,6 +139,25 @@ export function keepFuller(stored: DevicePacket[], recount: DevicePacket[], now:
   const by = new Map(stored.map((p) => [p.date, p]));
   for (const p of recount) { const old = by.get(p.date); if (!old || p.date === dayKey(now) || p.screenMin >= old.screenMin) by.set(p.date, p); }
   return [...by.values()].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60);
+}
+
+/**
+ * The account's days with this phone's own on top: what was counted here replaces its uploaded copy, unless that one is
+ * newer. With two phones on the account a day has two copies and nothing says which is this one's: then both stay.
+ */
+export function ownDays(cloud: DevicePacket[], days: DevicePacket[]): DevicePacket[] {
+  const real = cloud.filter((p) => !p.demo), copies = (date: string) => real.filter((p) => p.device === "phone" && p.date === date);
+  const mine = days.filter((d) => { const c = copies(d.date); return !c.length || (c.length === 1 && d.generatedAt >= c[0]!.generatedAt); }), dates = new Set(mine.map((d) => d.date));
+  return [...real.filter((p) => p.device !== "phone" || !dates.has(p.date)), ...mine];
+}
+
+/** Study and time-wasters by clock hour, a day at a time, and the screen time they came from. Kept on the phone, never in packets. */
+export type Hours = Record<string, { study: number[]; waste: number[]; screen: number }>;
+/** Five weeks of them. Like the packets above: a thinner recount never replaces a finished day. */
+export function keepHours(stored: Hours, track: Track, now: number): Hours {
+  const out: Hours = { ...stored }, whole = (a: number[] | undefined) => Array.from({ length: 24 }, (_, h) => Math.round(a?.[h] ?? 0));
+  for (const [date, d] of Object.entries(track.days)) if (date === dayKey(now) || d.screenMin >= (out[date]?.screen ?? 0)) out[date] = { study: whole(d.hourlyStudy), waste: whole(d.hourlyWaste), screen: d.screenMin };
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-35));
 }
 
 /**

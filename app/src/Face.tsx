@@ -81,7 +81,7 @@ export function FaceCheck({ width }: { width: number }) {
         </>
       )}
       {error ? <Copy style={{ fontFamily: F.strong, color: C.danger }}>{error}</Copy> : null}
-      <Fine>No pictures saved or sent. Results stay on this phone.</Fine>
+      <Fine>No pictures saved or sent. If you connect an account, the day's counts sync, encrypted.</Fine>
     </Band>
   );
 }

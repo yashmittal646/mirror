@@ -60,17 +60,19 @@ object Usage {
 
   fun visits(c: Context): List<Pair<String, Long>> =
     JSONArray(WatchService.prefs(c).getString("visits", "[]")).let { a -> (0 until a.length()).map { a.getJSONArray(it).let { x -> Pair(x.getString(0), x.getLong(1)) } } }
-  /** "This is study", pressed in `pkg` now. Kept 4 days, on this phone only. */
+  /** Long enough for Week, which draws the last seven days from Android's own log. */
+  private const val KEEP_MS = 8 * 86_400_000L
+  /** "This is study", pressed in `pkg` now. Kept 8 days, on this phone only. */
   fun noteVisit(c: Context, pkg: String, now: Long) {
-    val all = visits(c).filter { it.second > now - 4 * 86_400_000L } + Pair(pkg, now)
+    val all = visits(c).filter { it.second > now - KEEP_MS } + Pair(pkg, now)
     WatchService.prefs(c).edit().putString("visits", JSONArray(all.map { JSONArray(listOf(it.first, it.second)) }).toString()).apply()
   }
 
   private fun lectures(c: Context): List<Pair<Long, Long>> =
     JSONArray(WatchService.prefs(c).getString("lectures", "[]")).let { a -> (0 until a.length()).map { a.getJSONArray(it).let { x -> Pair(x.getLong(0), x.getLong(1)) } } }
-  /** The watcher saw a study video playing just now (checked every 5 seconds). Times only, kept 4 days. */
+  /** The watcher saw a study video playing just now (checked every 5 seconds). Times only, kept 8 days. */
   fun noteLecture(c: Context, now: Long) {
-    val old = lectures(c).filter { it.second > now - 4 * 86_400_000L }
+    val old = lectures(c).filter { it.second > now - KEEP_MS }
     val last = old.lastOrNull()
     val next = if (last != null && now - last.second < 15_000) old.dropLast(1) + Pair(last.first, now) else old + Pair(now - 5_000, now)
     WatchService.prefs(c).edit().putString("lectures", JSONArray(next.map { JSONArray(listOf(it.first, it.second)) }).toString()).apply()

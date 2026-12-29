@@ -26,6 +26,7 @@ class NudgeTextTest {
         f.optString("elsewhere").ifEmpty { null }, int("nudgesToday"), f.optBoolean("blunt", false),
         f.optString("voice").ifEmpty { null },
         f.optJSONObject("stats")?.let { s -> s.keys().asSequence().associateWith { k -> s.getJSONArray(k).let { Pair(it.getInt(0), it.getInt(1)) } } },
+        eye = f.optBoolean("eye", false),
       )
       val e = c.getJSONObject("expect")
       assertEquals(f.toString(), NudgeText.Text(e.getString("id"), e.getString("title"), e.getString("text")), n.pick(facts))

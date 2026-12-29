@@ -33,9 +33,11 @@ test("packet round trip via QR text and file", () => {
 });
 
 test("hostile packets rejected", () => {
-  const bad: object[] = [{ ...good, v: 2 }, { ...good, sleepMin: 400 }, { ...good, device: "phone", sleepMin: 9999 }, { ...good, screenMin: -1 }, { ...good, screenMin: 1e9 }, { ...good, doomMin: 5 }, { ...good, date: "2026-02-30" }, { ...good, hourlyDoom: [1] }, { ...good, demo: "no" }, { ...good, lateDoomMin: 50 }, { ...good, blinkPerMin: "<b>" }];
+  const bad: object[] = [{ ...good, v: 2 }, { ...good, screenMin: -1 }, { ...good, screenMin: 1e9 }, { ...good, doomMin: 5 }, { ...good, date: "2026-02-30" }, { ...good, hourlyDoom: [1] }, { ...good, demo: "no" }, { ...good, lateDoomMin: 50 }];
   for (const b of bad) assert.equal(parsePacket(JSON.stringify(b)).ok, false, JSON.stringify(b));
   for (const s of ["", "null", "[]", "https://evil.example", "x".repeat(9999)]) assert.equal(parsePacket(s).ok, false);
+  // A wrong extra value is dropped; the day's totals stay.
+  for (const b of [{ ...good, sleepMin: 400 }, { ...good, device: "phone", sleepMin: 9999 }, { ...good, blinkPerMin: "<b>" }]) { const r = parsePacket(JSON.stringify(b)); assert.ok(r.ok && r.packet.sleepMin === null && r.packet.screenMin === good.screenMin, JSON.stringify(b)); }
   assert.deepEqual(parsePacket(JSON.stringify({ ...good, extra: 1 })), { ok: true, packet: good }, "a newer Mirror's extra field is dropped");
 });
 
@@ -51,12 +53,24 @@ test("Benjamini-Hochberg", () => {
   adjust([0.01, 0.04, 0.03]).forEach((v, i) => assert.ok(Math.abs(v - [0.03, 0.04, 0.04][i]!) < 1e-9));
 });
 
+test("a pattern too small to matter to anyone isn't stated", () => {
+  const nights = (gap: number) => Array.from({ length: 12 }, (_, i) => ({ date: `2026-12-${10 + i}`, sleepMin: 420 - (i % 2) * gap + (i % 3), laptopLateMin: null, phoneLateMin: (i % 2) * 40, doomMin: null }));
+  assert.deepEqual(findInsights(nights(4), false), []);
+  assert.match(findInsights(nights(40), false)[0]!.text, /about \d\d min less sleep/);
+});
 test("insights need enough nights and never claim cause", () => {
   const rows: NightRow[] = Array.from({ length: 14 }, (_, i) => ({ date: `d${i}`, laptopLateMin: i * 5, phoneLateMin: (i * 7) % 30, doomMin: null, sleepMin: 450 - i * 4 + (i % 3) * 5 }));
   assert.deepEqual(findInsights(rows.slice(0, 5), true), []);
   const found = findInsights(rows, true);
   assert.ok(found.length > 0);
   for (const i of found) { assert.match(i.text, /associated with.*14 nights/); assert.equal(i.demo, true); }
+});
+
+test("a pattern never speaks of 30 minutes when the nights never differed by 30", () => {
+  // 0 to 8 minutes of late laptop use, and up to an hour's less sleep: true of a few minutes, but "each extra 30 min: 4 hours less" is not.
+  const nights = (step: number): NightRow[] => Array.from({ length: 14 }, (_, i) => ({ date: `d${i}`, laptopLateMin: i * step, phoneLateMin: null, doomMin: null, sleepMin: 450 - i * 4 + (i % 3) * 5 }));
+  assert.deepEqual(findInsights(nights(0.6), false), []);
+  assert.deepEqual(findInsights(nights(3), false).map((i) => i.id), ["late-laptop"]);
 });
 
 test("\"This is study\" moves the minutes from time-wasting to study", async () => {

@@ -10,10 +10,13 @@ test("older records without the new fields still validate", () => {
 test("new fields are checked", () => {
   const ok = { ...base(), studyMin: 30, wasteMin: 40, wasteKinds: { shortVideo: 10, social: 20, video: 5, browse: 5, news: 0 }, pickups: 80, firstUse: 200, lastUse: 1200, nudges: 4, nudgeBack: 2, face: { checks: 10, drowsy: 2, restless: 1, focus: 70, smiling: 3, frowning: null } };
   assert.equal(validatePacket(ok).ok, true);
-  assert.equal(validatePacket({ ...ok, nudgeBack: 5 }).ok, false, "more successes than nudges");
-  assert.equal(validatePacket({ ...ok, wasteKinds: { shortVideo: 1 } }).ok, false);
-  assert.equal(validatePacket({ ...ok, face: { ...ok.face, drowsy: 11 } }).ok, false);
-  assert.equal(validatePacket({ ...ok, lastUse: 2000 }).ok, false);
+  // A wrong extra costs that extra, never the day's totals.
+  const drops = (k: string, x: unknown) => { const v = validatePacket({ ...ok, [k]: x }); assert.ok(v.ok, k); assert.deepEqual(v.packet, { ...ok, [k]: null }, k); };
+  drops("nudgeBack", 5); // more successes than nudges
+  drops("wasteKinds", { shortVideo: 1 });
+  drops("face", { ...ok.face, drowsy: 11 });
+  drops("lastUse", 2000);
+  drops("blinkPerMin", 150);
   const newer = validatePacket({ ...ok, somethingElse: 1 });
   assert.ok(newer.ok && !("somethingElse" in newer.packet), "a newer Mirror's extra fields are dropped, not refused");
 });

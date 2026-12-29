@@ -73,6 +73,8 @@ class MirrorNativeModule : Module() {
       WatchService.start(context)
       Unit
     }
+    /** The lists and your rules without the watcher: games, YouTube and breaks are sorted the same with reminders off. No lectures are noted then. */
+    Function("setConfig") { config: String -> WatchService.prefs(context).let { p -> p.edit().putString("config", config).putLong("lecturesFrom", p.getLong("lecturesFrom", System.currentTimeMillis())).apply() } }
     AsyncFunction("stopWatch") { forget: Boolean ->
       val edit = WatchService.prefs(context).edit()
       (if (forget) edit.clear() else edit.putBoolean("on", false)).commit()
@@ -97,6 +99,8 @@ class MirrorNativeModule : Module() {
     AsyncFunction("freshSession") { if (Build.VERSION.SDK_INT >= 26) Cloud.freshSession(context) else null }
     // Your other devices' live notes (decrypted), as a JSON list; empty when not signed in. Network, so not on the UI thread.
     AsyncFunction("liveNotes") { if (Build.VERSION.SDK_INT >= 26 && Cloud.linked(context)) org.json.JSONArray(Cloud.read(context)).toString() else "[]" }
+    /** Your other devices' minutes today as last heard, for when they can't be read: {day, waste, study}. */
+    Function("othersToday") { WatchService.prefs(context).getString("othersToday", "{}") }
     // "I'm on a break" (shared/src/breaks.ts).
     Function("offStart") { OffStudy.start(context) }
     Function("offStop") { OffStudy.stop(context) }
@@ -105,7 +109,9 @@ class MirrorNativeModule : Module() {
     Function("offNotes") { org.json.JSONArray(OffStudy.notes(context).map { OffStudy.noteJson(it) }).toString() }
     /** The session's state, worked out like shared/src/offstudy.ts (null: none). */
     Function("offState") { OffStudy.now(context)?.let { st -> org.json.JSONObject().put("s", OffStudy.json(st.s)).put("running", st.running).put("paused", st.paused ?: org.json.JSONObject.NULL).put("endAt", st.endAt ?: org.json.JSONObject.NULL).put("why", st.why ?: org.json.JSONObject.NULL).put("min", st.min).put("askAt", st.askAt ?: org.json.JSONObject.NULL).toString() } }
-    Function("offDays") { OffStudy.days(context).toString() }
+    Function("offDays") { OffStudy.credit(context); OffStudy.days(context).toString() }
+    /** When the timer ran, as [from, to] pairs: the evening question leaves those times out. */
+    Function("offRounds") { org.json.JSONArray(OffStudy.rounds(context).map { org.json.JSONArray(listOf(it.first, it.second)) }).toString() }
     Function("offAdd") { yesterday: Boolean, min: Int, screenMin: Int -> OffStudy.add(context, yesterday, min, screenMin) }
     Function("eveningAsk") { WatchService.prefs(context).getBoolean("eveningAsk", true) }
     Function("setEveningAsk") { on: Boolean -> WatchService.prefs(context).edit().putBoolean("eveningAsk", on).apply() }
@@ -122,8 +128,8 @@ class MirrorNativeModule : Module() {
     }
     Function("breakUntil") { Breaks.until(context).toDouble() }
     Function("breakLeft") { Breaks.left(context) }
-    Function("startBreak") { min: Int -> Breaks.start(context, min, keep = true) } // from the app: runs its full length
-    Function("endBreak") { Breaks.end(context) }
+    Function("startBreak") { min: Int -> Breaks.start(context, min, keep = true); MirrorWidget.redraw(context) } // from the app: runs its full length
+    Function("endBreak") { Breaks.end(context); MirrorWidget.redraw(context) }
     Function("nudgeLog") { WatchService.nudgeLog(context) }
     Function("cameraEvery") { WatchService.cameraEvery(context) }
     Function("setCameraEvery") { min: Int -> WatchService.prefs(context).edit().putInt("cameraEvery", min).apply() }
@@ -142,7 +148,7 @@ class MirrorNativeModule : Module() {
       val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       try { context.startActivity(ask) } catch (e: Exception) { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
-    Function("setNudgeFacts") { json: String -> WatchService.prefs(context).edit().putString("facts", json).apply(); MirrorWidget.refresh(context, force = true) }
+    Function("setNudgeFacts") { json: String -> WatchService.prefs(context).edit().putString("facts", json).apply(); MirrorWidget.redraw(context) }
     Function("takeLook") { val j = SyncTask.pendingLook; SyncTask.pendingLook = null; j }
     Function("card") { kind: String, title: String, text: String -> WatchService.card(context, kind, title, text) }
     // "I'm sitting fine" on a posture card: when it was pressed (0 if not), once.
@@ -155,6 +161,11 @@ class MirrorNativeModule : Module() {
     }
     Function("canSeeMedia") { MediaWatch.allowed(context) }
     Function("openMediaSettings") { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    // Which look the nudges and the widget wear ("new" or "classic"), and when they go dark ("night", "always", "never").
+    Function("setLook") { look: String -> WatchService.prefs(context).edit().putString("look", look).apply(); MirrorWidget.redraw(context) }
+    Function("setDim") { dim: String -> WatchService.prefs(context).edit().putString("dim", dim).apply(); MirrorWidget.redraw(context) }
+    // Android asks "add to home screen?" itself. False where the launcher can't.
+    Function("pinWidget") { MirrorWidget.pin(context) }
     Function("alertsOn") { WatchService.prefs(context).getBoolean("alerts", true) }
     Function("lockOn") { Breaks.lockOn(context) }
     Function("setLockOn") { on: Boolean -> WatchService.prefs(context).edit().putBoolean("lockAfterBreak", on).apply() }

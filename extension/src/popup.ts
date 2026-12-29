@@ -1,4 +1,4 @@
-import { voiceOf, type Break, type Live, type OffNote, type OffSession, type Gap, offState, offWords, breakLeft, breakUntil, dayKey, describe, spec, type ScoreParts } from "@mirror/shared";
+import { voiceOf, type Break, type Live, type OffNote, type OffSession, type Gap, offAll, offState, offWords, breakLeft, breakUntil, dayKey, describe, spec, type ScoreParts } from "@mirror/shared";
 import { eye, setEye, watch } from "../../ui/eye.ts";
 import { $, el, onState } from "./dom.ts";
 import { clock, current, load, loadPosture, send } from "./store.ts";
@@ -26,12 +26,12 @@ onState(async () => {
   goal = t.score;
   if (!raf) raf = requestAnimationFrame(tick);
   const breaks = ((await chrome.storage.local.get("breaks")).breaks as Break[] | undefined) ?? [], until = breakUntil(breaks, Date.now()), spare = breakLeft(breaks, Date.now());
-  $("rest-q").textContent = until ? `On a break until ${new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. No nudges, and nothing counts as wasted. It ends early if you stay off time-wasters for 2 minutes.` : spare ? `Take a break (${spare} min left today):` : "You've had 2 hours of breaks today. You can still take one:";
+  $("rest-q").textContent = until ? `On a break until ${new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. No nudges, and nothing counts as wasted.${breaks.find((b) => b[1] === until)?.[2] === 1 ? "" : " It ends early if you stay off time-wasters for 2 minutes."}` : spare ? `Take a break (${spare} min left today):` : "You've had 2 hours of breaks today. You can still take one:";
   $("rest-row").hidden = !!until;
   $("rest-end").hidden = !until;
   // Studying off-screen: the session your devices share, as the background last saw it.
-  const off = (await chrome.storage.local.get("off")).off as { s: OffSession | null; gaps: Gap[] } | undefined, others = ((await chrome.storage.session.get("others")).others as Live[] | undefined) ?? [];
-  const notes: OffNote[] = [...(off?.s ? [{ d: "browser" as const, s: off.s, gaps: off.gaps, at: Date.now() }] : []), ...others.flatMap((l) => (l.offStudy && l.device !== "browser" ? [l.offStudy] : []))];
+  const off = (await chrome.storage.local.get("off")).off as { s: OffSession | null; gaps: Gap[]; notes?: OffNote[] } | undefined, others = ((await chrome.storage.session.get("others")).others as Live[] | undefined) ?? [];
+  const notes = offAll(off?.s ? { d: "browser", s: off.s, gaps: off.gaps, at: Date.now() } : null, off?.notes ?? [], others.flatMap((l) => (l.offStudy && l.device !== "browser" ? [l.offStudy] : [])));
   const st = offState(notes, breaks, Date.now()), show = st && (st.running || Date.now() - (st.endAt ?? 0) < 30 * 60000) && st.endAt !== st.s.since;
   offRunning = !!st?.running;
   $("off-q").textContent = show ? `Off-screen study: ${st.min} min. ${offWords(st, notes)}.` : (d.offMin ? `${d.offMin} min off-screen today. ` : "") + "Studying from books or notes?";
@@ -84,6 +84,7 @@ $("share").onclick = () => void chrome.tabs.create({ url: "account.html" });
 $("posture").onclick = () => void chrome.tabs.create({ url: "posture.html" });
 $("privacy").onclick = () => void chrome.tabs.create({ url: "privacy.html" });
 $("tour").onclick = () => void chrome.tabs.create({ url: "tour.html" }).catch(() => {});
+$("new-look").onclick = () => void chrome.storage.local.set({ look: "new" }).then(() => { location.href = "new/popup.html"; });
 // Shown once after this browser was removed from the account on the website.
 void chrome.storage.local.get("removedNotice").then(({ removedNotice }) => {
   if (typeof removedNotice !== "string") return;

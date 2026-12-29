@@ -74,7 +74,7 @@ export function limitReached(me: Place, all: Live[], mine: number, limit: number
   const total = allToday(me, all, mine, day, "wasteToday");
   if (total < limit) return null;
   const h = (m: number) => (m < 60 ? `${m} minute${m === 1 ? "" : "s"}` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`);
-  return { title: "Daily limit reached", text: `${h(total)} on time-wasters today across your devices: ${total > limit ? "that's over your daily limit of" : "that's your daily limit of"} ${h(limit)}. Anything more is over it.`, total };
+  return { title: "Daily limit reached", text: `${h(total)} on time-wasters today${total > Math.round(mine) ? " across your devices" : ""}: ${total > limit ? "that's over your daily limit of" : "that's your daily limit of"} ${h(limit)}. Anything more is over it.`, total };
 }
 const ago = (now: number, at: number) => { const m = Math.max(0, Math.round((now - at) / 60000)); return m < 1 ? "just now" : `${m} min ago`; };
 const others = (me: Place, all: Live[], now: number) => all.filter((l) => l.device !== me && now - l.at < LIVE_FRESH_MS);

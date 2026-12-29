@@ -34,7 +34,8 @@ test("nudges are shared across devices, and the daily limit is said once, on all
   assert.equal(nudgedElsewhere("desktop", [phone], now + 3 * 60000), false);
   assert.equal(nudgedElsewhere("phone", [phone], now), false, "your own nudge doesn't count");
   assert.equal(limitReached("desktop", [phone], 10, 60, day, undefined), null, "50 of 60");
-  assert.match(limitReached("desktop", [phone], 25, 60, day, undefined)!.text, /1 h 05 min on time-wasters today/);
+  assert.match(limitReached("desktop", [phone], 25, 60, day, undefined)!.text, /1 h 05 min on time-wasters today across your devices/);
+  assert.match(limitReached("desktop", [], 65, 60, day, undefined)!.text, /1 h 05 min on time-wasters today: that's over/, "no other device: none is mentioned");
   assert.equal(limitReached("desktop", [phone], 25, 60, day, day), null, "said today already");
   assert.equal(limitReached("desktop", [{ ...phone, limitDay: day }], 25, 60, day, undefined), null, "another device said it");
 });

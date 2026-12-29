@@ -1,0 +1,2529 @@
+{
+ "note": "The day drawn as an eye: Iris.kt must give the same as shared/src/phone.ts dayPieces and shared/src/iris.ts. Checked from both sides (shared/test/iris.test.ts, IrisTest.kt).",
+ "skins": {
+  "calm": {
+   "day": {
+    "dark": false,
+    "lid": "#bfeccb",
+    "crease": "#86d39d",
+    "soft": "#dff6e5",
+    "text": "#17101f",
+    "dim": "#3d4a45",
+    "line": "rgba(23,16,31,.16)",
+    "white": "#ffffff",
+    "shade": "#86d39d"
+   },
+   "night": {
+    "dark": true,
+    "lid": "#17101f",
+    "crease": "#bfeccb",
+    "soft": "#342846",
+    "text": "#bfeccb",
+    "dim": "#b9a9c9",
+    "line": "rgba(255,176,208,.18)",
+    "white": "#2a2036",
+    "shade": "#0b0710"
+   }
+  },
+  "close": {
+   "day": {
+    "dark": false,
+    "lid": "#ffd447",
+    "crease": "#f0a93c",
+    "soft": "#ffe68a",
+    "text": "#17101f",
+    "dim": "#4a3a1f",
+    "line": "rgba(23,16,31,.16)",
+    "white": "#ffffff",
+    "shade": "#f0a93c"
+   },
+   "night": {
+    "dark": true,
+    "lid": "#17101f",
+    "crease": "#ffd447",
+    "soft": "#342846",
+    "text": "#ffd447",
+    "dim": "#b9a9c9",
+    "line": "rgba(255,176,208,.18)",
+    "white": "#2a2036",
+    "shade": "#0b0710"
+   }
+  },
+  "over": {
+   "day": {
+    "dark": false,
+    "lid": "#ff4a26",
+    "crease": "#d63614",
+    "soft": "#ff7d61",
+    "text": "#17101f",
+    "dim": "#3a1216",
+    "line": "rgba(23,16,31,.24)",
+    "white": "#ffffff",
+    "shade": "#ff9c85"
+   },
+   "night": {
+    "dark": true,
+    "lid": "#17101f",
+    "crease": "#ff6b4d",
+    "soft": "#342846",
+    "text": "#ff6b4d",
+    "dim": "#b9a9c9",
+    "line": "rgba(255,176,208,.18)",
+    "white": "#2a2036",
+    "shade": "#0b0710"
+   }
+  },
+  "rest": {
+   "day": {
+    "dark": false,
+    "lid": "#ffb0d0",
+    "crease": "#f0699f",
+    "soft": "#ffd3e5",
+    "text": "#17101f",
+    "dim": "#5a2a40",
+    "line": "rgba(23,16,31,.16)",
+    "white": "#ffffff",
+    "shade": "#f0699f"
+   },
+   "night": {
+    "dark": true,
+    "lid": "#17101f",
+    "crease": "#ffb0d0",
+    "soft": "#342846",
+    "text": "#ffb0d0",
+    "dim": "#b9a9c9",
+    "line": "rgba(255,176,208,.18)",
+    "white": "#2a2036",
+    "shade": "#0b0710"
+   }
+  },
+  "plain": {
+   "day": {
+    "dark": false,
+    "lid": "#ffe1ec",
+    "crease": "#ffb0d0",
+    "soft": "#ffffff",
+    "text": "#17101f",
+    "dim": "#5b4352",
+    "line": "rgba(23,16,31,.14)",
+    "white": "#ffffff",
+    "shade": "#ffb0d0"
+   },
+   "night": {
+    "dark": true,
+    "lid": "#17101f",
+    "crease": "#ffb0d0",
+    "soft": "#342846",
+    "text": "#ffb0d0",
+    "dim": "#b9a9c9",
+    "line": "rgba(255,176,208,.18)",
+    "white": "#2a2036",
+    "shade": "#0b0710"
+   }
+  }
+ },
+ "moods": [
+  [
+   0,
+   60,
+   "calm"
+  ],
+  [
+   35,
+   60,
+   "calm"
+  ],
+  [
+   36,
+   60,
+   "close"
+  ],
+  [
+   59,
+   60,
+   "close"
+  ],
+  [
+   60,
+   60,
+   "over"
+  ],
+  [
+   200,
+   75,
+   "over"
+  ]
+ ],
+ "said": [
+  [
+   "It's 23:40",
+   "It's 11:40 pm"
+  ],
+  [
+   "Instagram is closed until 14:05. Time-wasters count again from now.",
+   "Instagram is closed until 2:05 pm. Time-wasters count again from now."
+  ],
+  [
+   "00:00 to 12:00",
+   "12 am to 12 pm"
+  ],
+  [
+   "09:30, 3:15, 24:10 and 123:45",
+   "9:30 am, 3:15, 24:10 and 123:45"
+  ]
+ ],
+ "days": [
+  {
+   "spans": [
+    {
+     "pkg": "com.instagram.android",
+     "start": 1798241700000,
+     "end": 1798242480000
+    },
+    {
+     "pkg": "com.google.android.youtube#study",
+     "start": 1798243800000,
+     "end": 1798245690000
+    },
+    {
+     "pkg": "com.google.android.youtube#waste",
+     "start": 1798245690000,
+     "end": 1798246200000
+    },
+    {
+     "pkg": "com.supercell.clashofclans#game",
+     "start": 1798255800000,
+     "end": 1798258500000
+    },
+    {
+     "pkg": "com.instagram.android#break",
+     "start": 1798261800000,
+     "end": 1798262700000
+    },
+    {
+     "pkg": "com.whatsapp",
+     "start": 1798267800000,
+     "end": 1798267992000
+    },
+    {
+     "pkg": "com.instagram.android#visit",
+     "start": 1798274400000,
+     "end": 1798275120000
+    }
+   ],
+   "rules": {},
+   "from": 1798237800000,
+   "to": 1798281000000,
+   "pieces": {
+    "6": [
+     0,
+     5,
+     0,
+     0
+    ],
+    "7": [
+     0,
+     8,
+     0,
+     0
+    ],
+    "10": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "11": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "12": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "13": [
+     1.5,
+     8.5,
+     0,
+     0
+    ],
+    "30": [
+     0,
+     10,
+     0,
+     0
+    ],
+    "31": [
+     0,
+     10,
+     0,
+     0
+    ],
+    "32": [
+     0,
+     10,
+     0,
+     0
+    ],
+    "33": [
+     0,
+     10,
+     0,
+     0
+    ],
+    "34": [
+     0,
+     5,
+     0,
+     0
+    ],
+    "40": [
+     0,
+     0,
+     10,
+     0
+    ],
+    "41": [
+     0,
+     0,
+     5,
+     0
+    ],
+    "50": [
+     0,
+     0,
+     0,
+     3.2
+    ],
+    "61": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "62": [
+     2,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "spans": [
+    {
+     "pkg": "com.instagram.android",
+     "start": 1798236000000,
+     "end": 1798238520000
+    },
+    {
+     "pkg": "org.telegram.messenger",
+     "start": 1798239000000,
+     "end": 1798241460000
+    },
+    {
+     "pkg": "com.whatsapp",
+     "start": 1798279800000,
+     "end": 1798283400000
+    }
+   ],
+   "rules": {
+    "org.telegram.messenger": "study",
+    "com.whatsapp": "waste"
+   },
+   "from": 1798237800000,
+   "to": 1798281000000,
+   "pieces": {
+    "0": [
+     0,
+     10,
+     0,
+     0
+    ],
+    "1": [
+     0,
+     2,
+     0,
+     0
+    ],
+    "2": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "3": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "4": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "5": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "6": [
+     1,
+     0,
+     0,
+     0
+    ],
+    "70": [
+     0,
+     10,
+     0,
+     0
+    ],
+    "71": [
+     0,
+     10,
+     0,
+     0
+    ]
+   }
+  }
+ ],
+ "eyes": [
+  {
+   "pieces": {
+    "48": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "60": [
+     3,
+     7,
+     0,
+     0
+    ],
+    "61": [
+     0.4,
+     9.6,
+     0,
+     0
+    ],
+    "84": [
+     0,
+     5,
+     0,
+     0
+    ],
+    "90": [
+     0,
+     0,
+     10,
+     0
+    ],
+    "100": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "101": [
+     0,
+     0,
+     0,
+     0.1
+    ]
+   },
+   "upto": 144,
+   "inner": 40,
+   "outer": 100,
+   "every": 1,
+   "hairs": 7,
+   "twist": 0,
+   "length": 32686,
+   "hash": 1501546130,
+   "start": "M0.4 -40Q-0.9 -75.1 2 -91.6Q4.2 -75 1.4 -40ZM20.1 -34.6Q37.3 -65.2 46.3 -79Q38.6 -64.4 20.3 -34.4ZM21.5 -33.7Q40.2 -63.4 49.4 -77.1Q40.8 -63 21.6 -33.6ZM30.1 26"
+  },
+  {
+   "pieces": {
+    "48": [
+     10,
+     0,
+     0,
+     0
+    ],
+    "60": [
+     3,
+     7,
+     0,
+     0
+    ],
+    "61": [
+     0.4,
+     9.6,
+     0,
+     0
+    ],
+    "84": [
+     0,
+     5,
+     0,
+     0
+    ],
+    "90": [
+     0,
+     0,
+     10,
+     0
+    ],
+    "100": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "101": [
+     0,
+     0,
+     0,
+     0.1
+    ]
+   },
+   "upto": 105,
+   "inner": 57,
+   "outer": 142.5,
+   "every": 1,
+   "hairs": 5,
+   "twist": 84,
+   "length": 52771,
+   "hash": -311128755,
+   "start": "M0.5 -57L16.4 -73.6L45.9 -81.8L84.4 -73.8L123.2 -43L123.3 -42.8L86.9 -70.9L49.3 -79.8L18.9 -73L2 -57ZM28.6 -49.3L50.8 -55.7L80.6 -47.9L110 -22.1L128.6 22.6L128."
+  },
+  {
+   "pieces": {
+    "0": [
+     9,
+     3.5,
+     1.25,
+     0
+    ],
+    "1": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "2": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "3": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "4": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "5": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "6": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "7": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "8": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "9": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "10": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "11": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "12": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "13": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "14": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "15": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "16": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "17": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "18": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "19": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "20": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "21": [
+     9,
+     0,
+     1.25,
+     2.75
+    ],
+    "22": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "23": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "24": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "25": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "26": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "27": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "28": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "29": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "30": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "31": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "32": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "33": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "34": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "35": [
+     0,
+     3.5,
+     1.25,
+     2.75
+    ],
+    "36": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "37": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "38": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "39": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "40": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "41": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "42": [
+     9,
+     0,
+     1.25,
+     0
+    ],
+    "43": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "44": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "45": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "46": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "47": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "48": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "49": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "50": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "51": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "52": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "53": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "54": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "55": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "56": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "57": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "58": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "59": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "60": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "61": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "62": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "63": [
+     9,
+     0,
+     1.25,
+     2.75
+    ],
+    "64": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "65": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "66": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "67": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "68": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "69": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "70": [
+     0,
+     3.5,
+     1.25,
+     0
+    ],
+    "71": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "72": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "73": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "74": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "75": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "76": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "77": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "78": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "79": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "80": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "81": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "82": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "83": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "84": [
+     9,
+     0,
+     1.25,
+     0
+    ],
+    "85": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "86": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "87": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "88": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "89": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "90": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "91": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "92": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "93": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "94": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "95": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "96": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "97": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "98": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "99": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "100": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "101": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "102": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "103": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "104": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "105": [
+     9,
+     3.5,
+     1.25,
+     2.75
+    ],
+    "106": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "107": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "108": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "109": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "110": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "111": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "112": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "113": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "114": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "115": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "116": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "117": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "118": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "119": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "120": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "121": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "122": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "123": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "124": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "125": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "126": [
+     9,
+     0,
+     1.25,
+     0
+    ],
+    "127": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "128": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "129": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "130": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "131": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "132": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "133": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "134": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "135": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "136": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "137": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "138": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "139": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "140": [
+     0,
+     3.5,
+     1.25,
+     0
+    ],
+    "141": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "142": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "143": [
+     0,
+     0,
+     0,
+     2.75
+    ]
+   },
+   "upto": 144,
+   "inner": 60,
+   "outer": 170,
+   "every": 1,
+   "hairs": 7,
+   "twist": 0,
+   "length": 85368,
+   "hash": -902724755,
+   "start": "M-52.1 29.7Q-107.2 63 -134.9 75.5Q-109.8 58.3 -52.6 28.9ZM-55.9 21.9Q-115 47.2 -144.4 55.1Q-117.2 41.5 -56.2 20.9ZM-58.1 15Q-113.5 31.9 -141 34.5Q-115.4 24.1 -5"
+  },
+  {
+   "pieces": {
+    "0": [
+     9,
+     3.5,
+     1.25,
+     0
+    ],
+    "1": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "2": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "3": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "4": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "5": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "6": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "7": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "8": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "9": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "10": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "11": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "12": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "13": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "14": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "15": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "16": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "17": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "18": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "19": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "20": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "21": [
+     9,
+     0,
+     1.25,
+     2.75
+    ],
+    "22": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "23": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "24": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "25": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "26": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "27": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "28": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "29": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "30": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "31": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "32": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "33": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "34": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "35": [
+     0,
+     3.5,
+     1.25,
+     2.75
+    ],
+    "36": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "37": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "38": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "39": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "40": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "41": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "42": [
+     9,
+     0,
+     1.25,
+     0
+    ],
+    "43": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "44": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "45": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "46": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "47": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "48": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "49": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "50": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "51": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "52": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "53": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "54": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "55": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "56": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "57": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "58": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "59": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "60": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "61": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "62": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "63": [
+     9,
+     0,
+     1.25,
+     2.75
+    ],
+    "64": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "65": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "66": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "67": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "68": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "69": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "70": [
+     0,
+     3.5,
+     1.25,
+     0
+    ],
+    "71": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "72": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "73": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "74": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "75": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "76": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "77": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "78": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "79": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "80": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "81": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "82": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "83": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "84": [
+     9,
+     0,
+     1.25,
+     0
+    ],
+    "85": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "86": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "87": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "88": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "89": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "90": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "91": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "92": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "93": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "94": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "95": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "96": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "97": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "98": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "99": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "100": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "101": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "102": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "103": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "104": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "105": [
+     9,
+     3.5,
+     1.25,
+     2.75
+    ],
+    "106": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "107": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "108": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "109": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "110": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "111": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "112": [
+     0,
+     0,
+     1.25,
+     0
+    ],
+    "113": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "114": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "115": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "116": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "117": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "118": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "119": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "120": [
+     9,
+     3.5,
+     0,
+     0
+    ],
+    "121": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "122": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "123": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "124": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "125": [
+     0,
+     3.5,
+     0,
+     2.75
+    ],
+    "126": [
+     9,
+     0,
+     1.25,
+     0
+    ],
+    "127": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "128": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "129": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "130": [
+     0,
+     3.5,
+     0,
+     0
+    ],
+    "131": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "132": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "133": [
+     0,
+     0,
+     1.25,
+     2.75
+    ],
+    "134": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "135": [
+     9,
+     3.5,
+     0,
+     2.75
+    ],
+    "136": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "137": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "138": [
+     9,
+     0,
+     0,
+     0
+    ],
+    "139": [
+     0,
+     0,
+     0,
+     2.75
+    ],
+    "140": [
+     0,
+     3.5,
+     1.25,
+     0
+    ],
+    "141": [
+     9,
+     0,
+     0,
+     2.75
+    ],
+    "142": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "143": [
+     0,
+     0,
+     0,
+     2.75
+    ]
+   },
+   "upto": 91,
+   "inner": 17.8,
+   "outer": 37,
+   "every": 3,
+   "hairs": 4,
+   "twist": 0,
+   "length": 18147,
+   "hash": 1272655652,
+   "start": "M-15.7 8.3Q-20.9 11.8 -24 12.2Q-21.8 10 -16 7.8ZM-16.7 6Q-22.8 9.1 -26.2 8.9Q-23.6 6.7 -17 5.4ZM-17.4 3.9Q-21.9 5.8 -24.5 4.9Q-22.5 3 -17.5 3.1ZM-17.7 1.5Q-24.4"
+  }
+ ],
+ "plainly": [
+  [
+   "Taking a break?",
+   "Still scrolling?"
+  ],
+  [
+   "Instagram is closed until 14:05. Time-wasters count again from now.",
+   "Your break ran out with Instagram open, so it's shut until 2:05 pm. You can turn this off in Mirror, under Reminders."
+  ],
+  [
+   "Instagram is locked until 14:05. Please close it.",
+   "Your break ran out with Instagram open. Please close it, and leave it closed until 2:05 pm. You can turn this off in Mirror, under Reminders."
+  ],
+  [
+   "Instagram opens again at 14:05.",
+   "Your break ran out while Instagram was open, so it stays shut until 2:05 pm. You can turn this off in Mirror, under Reminders."
+  ],
+  [
+   "1 h 23 min on time-wasters today across your devices: that's over your daily limit of 1 h 15 min. Anything more is over it.",
+   "1h 23m on time-wasters today, on all your devices. Your limit is 1h 15m. Nothing is locked: you decide."
+  ],
+  [
+   "45 minutes on time-wasters today across your devices: that's your daily limit of 45 minutes. Anything more is over it.",
+   "45 minutes on time-wasters today, on all your devices. Your limit is 45 minutes. Nothing is locked: you decide."
+  ],
+  [
+   "1 h 23 min on time-wasters today: that's over your daily limit of 1 h 15 min. Anything more is over it.",
+   "1h 23m on time-wasters today. Your limit is 1h 15m. Nothing is locked: you decide."
+  ],
+  [
+   "How long do you want to play? Mirror won't disturb you until then, and lets you know when the time is up.",
+   "How long do you want to play? No reminders until then. When time's up, games stay shut for an hour."
+  ],
+  [
+   "Your 30 minutes of BGMI are over. Close it now, or take 5 more minutes to finish up.",
+   "Your 30 minutes of BGMI are over. Close it now, or take 5 more minutes to finish up. Either way, games then stay shut for an hour."
+  ],
+  [
+   "You've had your 1 minute of BGMI. All games are locked until 16:00.",
+   "You've had your 1 minute of BGMI. All games stay shut until 4 pm."
+  ],
+  [
+   "You left Instagram after 12 minutes and went back to work, no nudge needed. That's the whole habit.",
+   "You left Instagram after 12 minutes and went back to work, no reminder needed. That's the whole habit."
+  ],
+  [
+   "Still slouching since the last nudge. Sit back, shoulders down, head over your shoulders.",
+   "Still slouching since the last reminder. Sit back, shoulders down, head over your shoulders."
+  ],
+  [
+   "Each extra 30 min of doom-scrolling was associated with about 1 min less sleep (22 nights).",
+   "Each extra 30 minutes of long scrolling was linked with about 1 minute less sleep (22 nights)."
+  ],
+  [
+   "On the 5 nights with 20+ minutes on time-wasters after 23:00, you slept 0h 40m less on average (6h 05m) than on the other 9 nights (7h 00m). That's an association, not proof: sleep is measured as time away from your phone.",
+   "On the 5 nights with 20+ minutes on time-wasters after 11 pm, you slept 40 minutes less on average (6h 5m) than on the other 9 nights (7h). That's a link, not proof: sleep is measured as time away from your phone."
+  ],
+  [
+   "It's 23:05",
+   "It's 11:05 pm"
+  ],
+  [
+   "The next one ends at 12:40 am.",
+   "The next one ends at 12:40 am."
+  ],
+  [
+   "Hope that helped. Time-wasters count again from now.",
+   "Hope that helped. Time-wasters count again from now."
+  ],
+  [
+   "Doom-scrolling?",
+   "Still scrolling?"
+  ],
+  [
+   "You've been scrolling for a while.",
+   "You've been on this for a while. Close it here, or take a break on purpose."
+  ],
+  [
+   "You've been scrolling for a while. Taking a break?",
+   "You've been on this for a while. Close it here, or take a break on purpose."
+  ],
+  [
+   "Hunched and scrolling",
+   "Time to stretch?"
+  ],
+  [
+   "You've been hunched and scrolling. Quick reset?",
+   "You've been slouching over a feed for a while. Sit back, or stop here?"
+  ],
+  [
+   "Daily limit reached",
+   "That's your limit for today"
+  ],
+  [
+   "Still locked",
+   "Still closed"
+  ],
+  [
+   "1 day in a row",
+   "Within your limit yesterday"
+  ],
+  [
+   "Yesterday you stayed within your daily limit. Keep it going today.",
+   "Keep it going today."
+  ],
+  [
+   "3 days in a row",
+   "3 days in a row"
+  ],
+  [
+   "You've stayed within your daily limit. Keep it going today.",
+   "You've stayed within your daily limit. Keep it going today."
+  ],
+  [
+   "Welcome back",
+   "While you were away"
+  ],
+  [
+   "Welcome back. You spent 12 min on time-wasters on your phone while you were away.",
+   "You spent 12 minutes on time-wasters on your phone. This would add to it."
+  ],
+  [
+   "Studied off-screen today?",
+   "Did you study from books today?"
+  ],
+  [
+   "Your off-screen study timer stopped at 90 minutes, because nobody answered. Press Still studying to count the time since.",
+   "The study timer stopped at 90 minutes, because nobody answered. If you studied on, press “Still studying” and the time since counts too."
+  ],
+  [
+   "Your off-screen study timer stopped at 95 minutes, because nobody answered. Press Still studying to count the time since. Open Mirror to answer.",
+   "The study timer stopped at 95 minutes, because nobody answered. If you studied on, press “Still studying” and the time since counts too. Open Mirror to answer."
+  ],
+  [
+   "Your off-screen study timer has run 90 minutes. With no answer in 10 minutes it stops at this point.",
+   "90 minutes on the study timer so far. If you don't answer in 10 minutes it stops here, and those minutes are kept."
+  ],
+  [
+   "Your off-screen study timer has run 90 minutes. With no answer in 10 minutes it stops at this point. Open Mirror to answer.",
+   "90 minutes on the study timer so far. If you don't answer in 10 minutes it stops here, and those minutes are kept. Open Mirror to answer."
+  ],
+  [
+   "Your off-screen study stopped after a 20-minute pause (45 min counted). Start it again in Mirror when you're back.",
+   "The study timer stopped after a 20-minute pause, with 45 minutes counted. Start it again in Mirror when you're back."
+  ],
+  [
+   "Your off-screen study stopped after a 20-minute pause (45 min counted). Start it again from Mirror's button when you're back.",
+   "The study timer stopped after a 20-minute pause, with 45 minutes counted. Start it again in Mirror when you're back."
+  ],
+  [
+   "Every check for a while says you're slouching. If you're sitting well, the screen or camera has probably moved: save your good posture again. Posture nudges are paused until then. Open Mirror → How are you sitting → Set my good posture again, or press \"I'm sitting fine\".",
+   "Every check for a while says you're slouching. If you're sitting well, the screen or camera has probably moved: save your good posture again. Posture reminders are paused until then. Open Mirror, then You, then How you're sitting. Or press “I'm sitting fine”."
+  ]
+ ],
+ "headlines": [
+  [
+   0,
+   0,
+   75,
+   9,
+   "Good morning"
+  ],
+  [
+   0,
+   0,
+   75,
+   2,
+   "Nothing wasted yet"
+  ],
+  [
+   0.4,
+   45,
+   75,
+   15,
+   "A clear day so far"
+  ],
+  [
+   10,
+   0,
+   75,
+   15,
+   "Doing fine"
+  ],
+  [
+   10,
+   60,
+   75,
+   15,
+   "A good day so far"
+  ],
+  [
+   44.9,
+   0,
+   75,
+   15,
+   "Doing fine"
+  ],
+  [
+   45,
+   200,
+   75,
+   15,
+   "Most of your limit used"
+  ],
+  [
+   63.7,
+   0,
+   75,
+   15,
+   "Most of your limit used"
+  ],
+  [
+   63.8,
+   0,
+   75,
+   15,
+   "Close to your limit"
+  ],
+  [
+   75,
+   0,
+   75,
+   15,
+   "Past your limit"
+  ],
+  [
+   112,
+   0,
+   75,
+   15,
+   "Past your limit"
+  ],
+  [
+   112.5,
+   0,
+   75,
+   23,
+   "Far past your limit"
+  ],
+  [
+   5,
+   0,
+   0,
+   12,
+   "Far past your limit"
+  ]
+ ],
+ "buttons": [
+  [
+   "This is study",
+   "I'm studying"
+  ],
+  [
+   "Not for an hour",
+   "Mute for an hour"
+  ],
+  [
+   "I'm sitting fine",
+   "I'm sitting fine"
+  ],
+  [
+   "Close it",
+   "Close it"
+  ]
+ ]
+}

@@ -32,6 +32,8 @@ export interface NudgeFacts {
   voice?: Voice;
   /** How many nudges today so far: rotates the wording. */
   nudgesToday?: number | null;
+  /** The new look: the lines' `eye` words where they have them, with minutes written out. */
+  eye?: boolean;
 }
 /** The shared line list, also handed to the phone's watcher. */
 export const NUDGE_LINES = LINES;
@@ -41,11 +43,14 @@ export const VOICES: [Voice, string][] = [["plain", "Plain"], ["blunt", "Tough l
 /** A saved voice: before voices, the tough-love switch decided; a voice no longer offered (shayari, removed 2026-12-14) is plain. */
 export const voiceOf = (saved: unknown, blunt?: unknown): Voice =>
   saved === undefined || saved === null ? (blunt === false ? "plain" : "blunt") : VOICES.some(([v]) => v === saved) ? (saved as Voice) : "plain";
-interface Line { id: string; tone?: string; needs: Record<string, number>; title: string; text: string }
+interface Line { id: string; tone?: string; needs: Record<string, number>; title: string; text: string; eye?: { title: string; text: string } }
 
 /** Descriptions ("A film or show", "YouTube: entertainment") are not names: a nudge says "this" for them. Kotlin: NudgeText.appName. */
-export const appName = (label: string): string => (!label || /^(A film or show|Looks like entertainment|YouTube: |Browsing YouTube|A video |Watching a video|Shopping)/.test(label) ? "this" : label.replace(/ \(your rule\)$/, ""));
+export const appName = (label: string): string => (!label || /^(A film or show|Looks like entertainment|YouTube: |Browsing YouTube|A video |Watching a video|Shopping|This app)/.test(label) ? "this" : label.replace(/ \(your rule\)$/, ""));
 const hm = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`);
+/** The new look's minutes: 1 minute, 25 minutes, 1 hour, 1h 15m. */
+const written = (m: number) => (m < 60 ? `${m} minute${m === 1 ? "" : "s"}` : m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60} hour${m === 60 ? "" : "s"}`);
+const MINUTES = new Set(["minutesHere", "wasteToday", "studyMin", "limit", "usedToday", "left", "over"]);
 
 /** The derived values a line can use, as text, or null when unknown. */
 export function nudgeFields(f: NudgeFacts): Record<string, string | number | null> {
@@ -84,8 +89,9 @@ export function nudgeText(f: NudgeFacts): { title: string; text: string; id: str
   const ranked = f.stats ? fits.map((l, i) => ({ l, r: rate(l, i) })).sort((a, b) => b.r - a.r).map((x) => x.l) : fits;
   const pick = ranked[(f.nudgesToday ?? 0) % Math.min(3, ranked.length)]!;
   // Sentences start with a capital even when they start with a filled-in name ("your lecture…").
-  const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? "")).replace(/\b1 minutes\b/g, "1 minute").replace(/(^|[.?!] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
-  return { title: fill(pick.title), text: fill(pick.text), id: pick.id };
+  const words = (f.eye && pick.eye) || pick, value = (k: string) => (words !== pick && MINUTES.has(k) && typeof v[k] === "number" ? written(v[k]) : String(v[k] ?? ""));
+  const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => value(k)).replace(/\b1 minutes\b/g, "1 minute").replace(/(^|[.?!] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+  return { title: fill(words.title), text: fill(words.text), id: pick.id };
 }
 
 /** How a study activity is named in a nudge: "Learning on YouTube (Education)" becomes "your lecture on YouTube". */

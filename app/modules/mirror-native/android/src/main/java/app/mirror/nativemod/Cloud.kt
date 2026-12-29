@@ -87,7 +87,12 @@ object Cloud {
     if (mine != null && mine.optString("userId") == given.optString("userId") && mine.optLong("expiresAt") > given.optLong("expiresAt")) j.put("session", mine)
     prefs(c).edit().putString("account", j.toString()).putString("key", lock(key)).apply()
   }
-  @Synchronized fun clear(c: Context) = prefs(c).edit().clear().apply()
+  @Synchronized fun clear(c: Context) {
+    prefs(c).edit().clear().apply()
+    // Your laptop's minutes today go with the account: the widget and the reminders added them to this phone's.
+    WatchService.prefs(c).edit().remove("othersToday").remove("othersWasteAt").apply()
+    MirrorWidget.redraw(c)
+  }
   fun signedIn(c: Context) = prefs(c).contains("account")
   /** The session as the background last left it, so the app can pick up a token refreshed here. */
   fun session(c: Context): String? = prefs(c).getString("account", null)?.let { JSONObject(it).optJSONObject("session")?.toString() }

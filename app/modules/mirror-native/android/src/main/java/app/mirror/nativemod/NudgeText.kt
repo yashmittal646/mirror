@@ -17,13 +17,18 @@ class NudgeText(private val lines: JSONObject) {
     val voice: String? = null,
     /** Per line id: times shown, times it sent you back to study. */
     val stats: Map<String, Pair<Int, Int>>? = null,
+    /** The new look: the lines' `eye` words where they have them, with minutes written out. */
+    val eye: Boolean = false,
   )
   data class Text(val id: String, val title: String, val text: String)
 
   /** Same as appName() in nudgetext.ts: descriptions are not names. */
-  fun appName(label: String) = if (label.isEmpty() || Regex("^(A film or show|Looks like entertainment|YouTube: |Browsing YouTube|A video |Watching a video|Shopping)").containsMatchIn(label)) "this" else label.removeSuffix(" (your rule)")
+  fun appName(label: String) = if (label.isEmpty() || Regex("^(A film or show|Looks like entertainment|YouTube: |Browsing YouTube|A video |Watching a video|Shopping|This app)").containsMatchIn(label)) "this" else label.removeSuffix(" (your rule)")
 
   private fun hm(m: Int) = if (m < 60) "$m min" else "${m / 60}h ${(m % 60).toString().padStart(2, '0')}m"
+  /** The new look's minutes: 1 minute, 25 minutes, 1 hour, 1h 15m. */
+  private fun written(m: Int) = if (m < 60) "$m minute${if (m == 1) "" else "s"}" else if (m % 60 > 0) "${m / 60}h ${m % 60}m" else "${m / 60} hour${if (m == 60) "" else "s"}"
+  private val minutes = setOf("minutesHere", "wasteToday", "studyMin", "limit", "usedToday", "left", "over")
 
   /** Same values as nudgeFields() in TypeScript: numbers stay numbers (for `needs`), the rest is text. */
   fun fields(f: Facts): Map<String, Any?> {
@@ -61,9 +66,11 @@ class NudgeText(private val lines: JSONObject) {
       l to (worked + 1.0) / (shown + 2.0) + 0.05 * (fits.size - i) / fits.size
     }.sortedByDescending { it.second }.map { it.first }
     val line = ranked[(f.nudgesToday ?: 0) % minOf(3, ranked.size)]
-    fun fill(s: String) = Regex("\\{(\\w+)\\}").replace(s) { (v[it.groupValues[1]] ?: "").toString() }
+    val words = (if (f.eye) line.optJSONObject("eye") else null) ?: line
+    fun value(k: String): String { val x = v[k]; return if (words !== line && k in minutes && x is Int) written(x) else (x ?: "").toString() }
+    fun fill(s: String) = Regex("\\{(\\w+)\\}").replace(s) { value(it.groupValues[1]) }
       .replace(Regex("\\b1 minutes\\b"), "1 minute")
       .replace(Regex("(^|[.?!] )([a-z])")) { it.groupValues[1] + it.groupValues[2].uppercase() }
-    return Text(line.getString("id"), fill(line.getString("title")), fill(line.getString("text")))
+    return Text(line.getString("id"), fill(words.getString("title")), fill(words.getString("text")))
   }
 }

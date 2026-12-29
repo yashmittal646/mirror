@@ -8,8 +8,8 @@ import Constants from "expo-constants";
 import { SchibstedGrotesk_500Medium } from "@expo-google-fonts/schibsted-grotesk/500Medium";
 import { SchibstedGrotesk_800ExtraBold } from "@expo-google-fonts/schibsted-grotesk/800ExtraBold";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { latestPhoneUpdate, type PhoneUpdate, BREAK_CHOICES, VOICES, buildReport, dayKey, dayRows, goalStreak, wasted, weeklyText, deleteAccount, download, getVault, hourly, lastNight, MIN_NIGHTS, setUpVault, signIn, signOut, signUp, toB64, unlock, type DevicePacket, type Session, type Sleep, type Vault } from "@mirror/shared";
-import { offNow, offDays, phoneFree, appsToday, type DayBandData, deviceId, freshAccount, saveRule, unsorted, loadDays, loadSitting, setUseWatch, useWatch, type Sitting, askSleep, setRoad, typeSleep, clearAccount, CONFIG, loadAccount, measure, saveAccount, sync, watch, wipe, type Account } from "./data";
+import { latestPhoneUpdate, ownDays, type PhoneUpdate, BREAK_CHOICES, VOICES, buildReport, dayKey, dayRows, goalStreak, wasted, weeklyText, deleteAccount, download, getVault, hourly, finishedNight, lastNight, MIN_NIGHTS, setUpVault, signIn, signOut, signUp, toB64, unlock, type DevicePacket, type Session, type Sleep, type Vault } from "@mirror/shared";
+import { offNow, offDays, phoneFree, appsToday, type DayBandData, deviceId, freshAccount, saveRule, unsorted, loadDays, loadSitting, setUseWatch, useWatch, type Sitting, askSleep, setRoad, typeSleep, clearAccount, CONFIG, loadAccount, measure, saveAccount, sync, takeRemoved, watch, watchTimers, wipe, type Account } from "./data";
 import { Native } from "./native";
 import { SittingCheck } from "./Sitting";
 import { FaceCheck } from "./Face";
@@ -18,6 +18,7 @@ import { makeReport, openBot, REPORTS_READY } from "./weekreport";
 import { Setup } from "./Setup";
 import { Tour } from "./Tour";
 import { Teach } from "./Teach";
+import { setLook } from "./look";
 import { Band, Button, C, Copy, Count, DayBand, Eye, F, Fine, Handoff, Line, Row, Small, Split, Tabs, Title, Toggle, Tunnel, Wobble, type Tab } from "./ui";
 
 export default function Main() { return <SafeAreaProvider><Mirror /></SafeAreaProvider>; }
@@ -40,7 +41,11 @@ function Mirror() {
     running.current = true;
     setBusy(true);
     setError("");
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); }
+    try { await fn(); } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      // Removed from the account on the website: signed out here too.
+      if (await takeRemoved()) { setAccount(null); setCloud([]); setLast(""); }
+    }
     running.current = false;
     setBusy(false);
   }, []);
@@ -84,8 +89,9 @@ function Mirror() {
 
   useEffect(() => {
     void attempt(async () => {
-      const a = await loadAccount();
+      const a = await loadAccount(), why = await takeRemoved();
       setAccount(a);
+      if (why) setError(why);
       setInside(!!a || (await Storage.getItemAsync("entered")) === "1");
       setReady(true);
       if (Native.watchOn() && Native.hasUsageAccess() && !(await watch())) await Native.stopWatch(false);
@@ -101,6 +107,8 @@ function Mirror() {
     });
     return () => sub.remove();
   }, [attempt, remeasure, syncNow]);
+
+  useEffect(() => watchTimers(() => void attempt(async () => { await remeasure(); })), [attempt, remeasure]);
 
   const enter = (get: typeof signIn) => attempt(async () => {
     const n = await get(CONFIG, email.trim(), password);
@@ -127,7 +135,7 @@ function Mirror() {
 
   const now = Date.now(), today = days.find((d) => d.date === dayKey(now));
   // This phone's own totals show at once, even before they sync.
-  const real = [...cloud.filter((p) => !p.demo), ...days.filter((d) => !cloud.some((p) => !p.demo && p.device === "phone" && p.date === d.date))];
+  const real = ownDays(cloud, days);
   const packets = real;
   const report = buildReport(packets, false);
   // The weekly report: built here, sent through the WhatsApp bot. The Sunday card asks for it by opening the app.
@@ -142,7 +150,7 @@ function Mirror() {
     return () => sub.remove();
   }, [ready]);
   // What the phone's nudges may mention: your limit, today's doom-scrolling on all devices, last night's sleep.
-  const todayKey = dayKey(Date.now()), usedToday = wasted(dayRows(real).find((r) => r.date === todayKey)?.all), lastSleep = sleep[lastNight(Date.now())]?.min ?? 0;
+  const todayKey = dayKey(Date.now()), usedToday = wasted(dayRows(real).find((r) => r.date === todayKey)?.all), lastSleep = sleep[finishedNight(Date.now())]?.min ?? 0;
   const [goalMin, setGoalMin] = useState(60);
   useEffect(() => { void Storage.getItemAsync("goal").then((g) => setGoalMin(Number(g) || 60)); }, [tab]);
   const streak = goalStreak(dayRows(real).filter((r) => r.date < todayKey), goalMin).streak;
@@ -196,7 +204,7 @@ function Mirror() {
   const todays = real.filter((p) => p.date === dayKey(now)), doom = kinds?.waste ?? today?.wasteMin ?? today?.doomMin ?? 0;
   const mood = !access ? C.pink : doom >= 90 ? C.tomato : doom >= 30 ? C.butter : C.mint;
   const bg = tab === "tonight" ? mood : tab === "report" ? C.butter : C.pink;
-  const late = new Date(now).getHours(), nightKey = sleep[lastNight(now)] ? lastNight(now) : lastNight(now - 86400000), night = sleep[nightKey], span = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+  const late = new Date(now).getHours(), nightKey = sleep[finishedNight(now)] ? finishedNight(now) : lastNight(now - 86400000), night = sleep[nightKey], span = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
   const clock = (ms?: number) => (ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "");
   const keepSleep = (m: number | null) => void attempt(async () => { await typeSleep(m); await remeasure(); });
   return (
@@ -255,7 +263,7 @@ function Mirror() {
                 {off?.ask ? <Small title="Still studying" filled onPress={() => { Native.offOk(); void attempt(async () => { await remeasure(); }); }} /> : null}
                 <Small title={off?.running ? "Stop" : "Start the timer"} filled={!off?.running} onPress={() => { if (off?.running) Native.offStop(); else Native.offStart(); void attempt(async () => { await remeasure(); }); }} />
               </View>
-              <Fine>It pauses by itself while a time-waster or another app is in front on any of your devices. What's left counts as study.</Fine>
+              <Fine>{live ? "It pauses by itself while a time-waster or another app is in front on any of your devices. What's left counts as study." : "Live nudges are off, so it can't pause by itself, and it stops after 90 minutes."}</Fine>
               <View style={{ gap: 8, borderTopWidth: 3, borderColor: C.ink, paddingTop: 12 }}>
                 <Text style={{ fontFamily: F.strong, fontSize: 16, color: C.ink }}>Add off-screen study afterwards</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -275,10 +283,11 @@ function Mirror() {
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                   <Small title="Count the ticked ones" filled disabled={!picked.length} onPress={() => {
                     const min = free.filter((f) => picked.includes(f.from)).reduce((a, f) => a + Math.round((f.to - f.from) / 60000), 0), added = Native.offAdd(false, min, today?.screenMin ?? 0);
-                    setOffNote(`Counted ${added} min of off-screen study today.`); setPicked([]);
-                    void attempt(async () => { await Storage.setItemAsync("offReviewed", dayKey(Date.now())); await remeasure(); });
+                    setOffNote(`Counted ${added} min of off-screen study today.`); setPicked([]); setFree([]);
+                    Storage.setItemSync("offReviewed", dayKey(Date.now()));
+                    void attempt(async () => { await remeasure(); });
                   }} />
-                  <Small title="None of them" onPress={() => { setPicked([]); void attempt(async () => { await Storage.setItemAsync("offReviewed", dayKey(Date.now())); await remeasure(); }); }} />
+                  <Small title="None of them" onPress={() => { setPicked([]); setFree([]); Storage.setItemSync("offReviewed", dayKey(Date.now())); void attempt(async () => { await remeasure(); }); }} />
                 </View>
                 <Fine>Nothing counts unless you tick it. Mirror only knows your phone wasn't used.</Fine>
               </View> : null}
@@ -287,7 +296,7 @@ function Mirror() {
             <Band bg={C.mint} top={20} bottom={20}>
               <Text style={{ fontFamily: F.strong, fontSize: 18, color: C.ink }}>{rest.until > now ? `On a break until ${new Date(rest.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : rest.left ? "Take a break" : "You've had 2 hours of breaks today"}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{rest.until > now ? <Small title="End break" onPress={() => { Native.endBreak(); void attempt(async () => { await remeasure(); }); }} /> : BREAK_CHOICES.map((m) => <Small key={m} title={m < 60 ? `${m} min` : `${m / 60} hour${m > 60 ? "s" : ""}`} onPress={() => { Native.startBreak(m); void attempt(async () => { await remeasure(); }); }} />)}</View>
-              <Fine>{rest.until > now || rest.left ? `No nudges, and nothing counts as wasted, on all your devices. It ends early if you stay away from time-wasters for 2 minutes. ${rest.left} min left today. Games keep their own timer.` : "You can still take one: the 2 hours is a guide. A fresh 2 hours at 04:00."}</Fine>
+              <Fine>{rest.until > now || rest.left ? `No nudges, and nothing counts as wasted, on all your devices. It runs its full length; you can end it early. ${rest.left} min left today. Games keep their own timer.` : "You can still take one: the 2 hours is a guide. A fresh 2 hours at 04:00."}</Fine>
             </Band>
 
             {ask ? <Band bg={C.white} top={20} bottom={20}>
@@ -351,7 +360,7 @@ function Mirror() {
               <Title size={48}>{account ? "Both eyes open" : made ? "Keep these" : session ? "Say the words" : "Connect your screens"}</Title>
               {account ? (
                 <><View><Text style={{ fontFamily: F.strong, fontSize: 17, color: C.ink }}>{account.session.email}</Text><Fine>{`${last ? `Last synced ${last}` : "Not synced yet"}. Syncs by itself every 15 minutes and when you put the phone down.`}</Fine></View>
-                  <View style={{ flexDirection: "row", gap: 10 }}><View style={{ flex: 1 }}><Small filled title="Sync now" disabled={busy} onPress={() => void attempt(() => syncNow(account))} /></View><View style={{ flex: 1 }}><Small title="Sign out" disabled={busy} onPress={() => void attempt(async () => { const x = account.session; await leave(false); await signOut(CONFIG, x).catch(() => {}); })} /></View></View></>
+                  <View style={{ flexDirection: "row", gap: 10 }}><View style={{ flex: 1 }}><Small filled title="Sync now" disabled={busy} onPress={() => void attempt(() => syncNow(account))} /></View><View style={{ flex: 1 }}><Small title="Sign out" disabled={busy} onPress={() => void attempt(async () => { const x = account.session; await leave(false); await signOut(CONFIG, x).catch(() => {}); await remeasure(); })} /></View></View></>
               ) : made ? (
                 <><Copy>Your recovery words. You need them on your other devices, and nobody can reset them.</Copy><Text selectable style={{ fontFamily: F.tall, fontSize: 48, color: C.ink }}>{made.phrase}</Text>
                   <Button bg={C.ink} fg={C.white} title="I've written them down" disabled={busy} onPress={() => void attempt(() => link(made.key))} /></>
@@ -410,6 +419,9 @@ function Mirror() {
                 </Row>
                 <Row label="Show the tour again" note="The six cards on how Mirror works">
                   <Small title="Show" onPress={() => setTouring(true)} />
+                </Row>
+                <Row label="Look" note="You're using the classic look">
+                  <Small title="Try the new one" disabled={busy || !!made} onPress={() => setLook("new")} />
                 </Row>
                 <Row label="Try a nudge" note="Shows the card now, marked as a test" last>
                   <Small title="Try" onPress={() => Native.testNudge()} />

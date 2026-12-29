@@ -1,9 +1,15 @@
-import { allToday, breakNow, lockFor, isLocked, lockText, lockedText, type Lock, asBreak, type Voice, voiceOf, postureGapMs, unheededAfter, visitKey, VISIT_GAP_MS, breakAway, breakOffer, breakOver, breakUntil, endBreak, mergeBreaks, startBreak, type Break, canExtend, lastPlay, deskSeen, SEEN_MS, postureCoach, postureQuiet, nudgedElsewhere, limitReached, episodeStep, type EpisodeSeen, reclaim, LIVE_FRESH_MS, dayKey, crossContext, LIVE_HEARTBEAT_MS, liveLines, welcomeBack, type Live, activity, praiseBudget, praiseText, noteLine, nudgeBudget, nudgeText, studyPhrase, askText, choiceLabel, COOL_MS, extend, intentMinutes, phase, SESSION_CHOICES, startSession, timeUpText, type PlaySession, judgePage, unknownPage, type PageInfo, noRules, ruleTarget, type Rules, type Video, type Kind, addBlinks, describe, isLateNight, addReading, BLINK_EVERY_MIN, BURST_MIN, FOLLOW, postureStep, nudgeDetail, postureText, type PostureNudge, blinkTrend, remember, SEAT_MIN, spec, wasteSwitch, type Activity, type Pose } from "@mirror/shared";
+import { allToday, buttonName, breakNow, lockFor, isLocked, lockText, lockedText, type Lock, asBreak, type Voice, voiceOf, postureGapMs, unheededAfter, visitKey, VISIT_GAP_MS, breakAway, breakOffer, breakOver, breakUntil, endBreak, mergeBreaks, startBreak, type Break, canExtend, lastPlay, deskSeen, SEEN_MS, postureCoach, postureQuiet, nudgedElsewhere, limitReached, episodeStep, type EpisodeSeen, reclaim, LIVE_FRESH_MS, dayKey, crossContext, LIVE_HEARTBEAT_MS, liveLines, welcomeBack, type Live, activity, praiseBudget, praiseText, noteLine, nudgeBudget, nudgeText, studyPhrase, askText, choiceLabel, COOL_MS, extend, intentMinutes, phase, SESSION_CHOICES, startSession, timeUpText, type PlaySession, judgePage, unknownPage, type PageInfo, noRules, ruleTarget, type Rules, type Video, type Kind, addBlinks, describe, isLateNight, addReading, BLINK_EVERY_MIN, BURST_MIN, FOLLOW, postureStep, nudgeDetail, postureText, type PostureNudge, blinkTrend, remember, SEAT_MIN, spec, wasteSwitch, type Activity, type Pose } from "@mirror/shared";
 import { clock, current, load, loadPosture, newState, type Command, type Message, type Posture, type State } from "./store.ts";
 import { link, loadAccount, othersLive, shareLive, sync, syncDue, unlink } from "./sync.ts";
-import { showCard } from "./overlay.ts";
+import { showCard, type Card } from "./overlay.ts";
+import { showEye } from "./new/overlay.ts";
+import { eyeCard } from "./new/nudge.ts";
+import { clock as time12, hm } from "./new/ui.ts";
+import { iconText } from "./new/words.ts";
+import { loadLook, page } from "./look.ts";
 import { newTrack, step } from "./tracker.ts";
-import { addFace, newDay, offState, mergeSession, offTrack, offCredit, closeGaps, addOff, canAdd, dayStart, type OffSession, type OffNote, type Gap, type Track as SharedTrack } from "@mirror/shared";
+import { noteRuns, stay, type Runs } from "./runs.ts";
+import { moodFor, plainly, skinFor, addFace, newDay, offState, mergeSession, offTrack, offAsk, offDue, offOpen, offQuestion, keepNotes, type OffPaid, closeGaps, addOff, canAdd, dayStart, type OffSession, type OffNote, type Gap, type Track as SharedTrack } from "@mirror/shared";
 
 const DEMO_MS = 2000; // one demo minute
 const DEMO_LIMIT_MS = 15 * 60000; // a demo that is left on stops by itself
@@ -271,7 +277,7 @@ async function tick(s: State): Promise<void> {
   // A switch nudge a moment ago already said it: one nudge is enough (same 2 minutes as between devices).
   const recent = nudge === "doom" && Date.now() - (((await chrome.storage.session.get("nudgedAt")).nudgedAt as number | undefined) ?? 0) < ALERT_GAP_MS;
   if (recent) await held("doom", "another nudge under 2 minutes ago");
-  if (nudge === "doom" && act && !recent) { const m = await message(act, crossContext("browser", (await readOthers()) ?? [], Date.now()), s); shown = await notify(nudge, !!s.demo, m.text, m.title).catch((e) => (console.error(e), false)); if (shown) await lineShown(m.id); }
+  if (nudge === "doom" && act && !recent) { const m = await message(act, crossContext("browser", (await readOthers()) ?? [], Date.now()), s); shown = await notify(nudge, !!s.demo, m.text, m.title, undefined, m.id).catch((e) => (console.error(e), false)); if (shown) await lineShown(m.id); }
   else if (nudge && !recent) shown = await notify(nudge, !!s.demo).catch((e) => (console.error(e), false));
   // step() already counted the nudge: take it back if it wasn't shown; only a shown one is credited.
   if (nudge && !shown) { const day = track.days[dayKey(clock(s))]; if (day) day.nudges--; }
@@ -280,7 +286,7 @@ async function tick(s: State): Promise<void> {
   // The episode in front was watched this minute (input or sound), for "Another episode?".
   if (!s.demo) { const { tab } = await currentTab(); if (tab?.id !== undefined && tab.title && (seen.active || tab.audible)) void episodeCheck(tab.id, tab.title); }
   if (!s.demo) await limitCheck(s, seen.active ? act : null);
-  if (!s.demo) await offMinute(seen.active ? act : null, track);
+  if (!s.demo) await offMinute(seen.active && !rest ? act : null, track);
   if (!s.demo) void tellOthers(seen.active ? act : null, track, false);
   // A new day (04:00): send the finished one straight away.
   if (!s.demo && lastDay && lastDay !== dayKey(Date.now())) void sync();
@@ -302,7 +308,8 @@ async function tellOthers(act: Activity | null, t: { score: number; days: Record
   lastLive = { sig, at: now };
   const day = t.days[dayKey(now)] as { doomMin: number; wasteMin?: number; studyMin?: number } | undefined, extra = (await chrome.storage.session.get("liveNudgedAt")).liveNudgedAt as number | undefined, told = (await chrome.storage.local.get("limitDay")).limitDay as string | undefined;
   const seen = (await chrome.storage.session.get("seenAt")).seenAt as number | undefined;
-  const off = await loadOff(), offStudy = off.s && now - (off.s.endedAt ?? now) < 3600000 ? { offStudy: { d: "browser" as const, s: off.s, gaps: off.gaps, at: now } } : {};
+  // A stop stays in the note for a day: a phone that was dark, or a closed laptop, still hears of it.
+  const off = await loadOff(), offStudy = off.s && now - (off.s.endedAt ?? now) < 86400000 ? { offStudy: { d: "browser" as const, s: off.s, gaps: off.gaps, at: now } } : {};
   const wasteAt = (await chrome.storage.session.get("wasteAt")).wasteAt as number | undefined;
   const live: Live = { ...offStudy, ...(wasteAt ? { wasteAt } : {}), live: 1, device: "browser", kind, label: act?.label ?? "", score: act ? t.score : 0, wasteToday: day?.wasteMin ?? day?.doomMin ?? 0, studyToday: day?.studyMin ?? 0, at: now, ...(seen ? { seenAt: seen } : {}), ...(extra ? { nudgedAt: extra } : {}), ...(told ? { limitDay: told } : {}), breaks: await loadBreaks() };
   await shareLive(live);
@@ -318,10 +325,26 @@ async function greet(wasting: boolean): Promise<void> {
   if (say) await notify("welcome", false, say);
 }
 
+/** The number on Mirror's icon. Classic: the live score. */
 async function badge(score: number): Promise<void> {
+  if ((await loadLook()) !== "classic") return;
   await chrome.action.setBadgeText({ text: score ? String(score) : "" });
+  await chrome.action.setBadgeTextColor({ color: "#ffffff" });
   await chrome.action.setBadgeBackgroundColor({ color: score >= spec.nudge.threshold ? "#b4442f" : "#2f6f73" });
+  await chrome.action.setTitle({ title: "Mirror" });
 }
+/** The new look: how much of today's limit is left, on all your devices, in the day's own colour. Nothing during a break. */
+async function dayBadge(): Promise<void> {
+  if ((await loadLook()) === "classic") return;
+  const s = await load(), key = dayKey(clock(s)), mine = current(s).days[key]?.wasteMin ?? 0, { limit = 60 } = (await chrome.storage.local.get("limit")) as { limit?: number }, { others = [] } = (await chrome.storage.session.get("others")) as { others?: Live[] };
+  const waste = s.demo ? mine : allToday("browser", others, mine, key, "wasteToday"), until = s.demo ? 0 : breakUntil(await loadBreaks(), Date.now()), skin = skinFor(moodFor(waste, limit), false), left = Math.round(limit - waste);
+  await chrome.action.setBadgeText({ text: until ? "" : iconText(waste, limit) });
+  await chrome.action.setBadgeTextColor({ color: skin.text });
+  await chrome.action.setBadgeBackgroundColor({ color: skin.lid });
+  await chrome.action.setTitle({ title: until ? `Mirror: on a break until ${time12(until)}` : left > 0 ? `Mirror: ${hm(left)} left of today's ${hm(limit)}` : `Mirror: ${left ? `${hm(-left)} over` : "at"} today's limit of ${hm(limit)}` });
+}
+chrome.storage.local.onChanged.addListener((c) => { if ("state" in c || "limit" in c || "breaks" in c) void dayBadge(); if ("look" in c) { if (c.look!.newValue === "classic") void load().then((s) => badge(current(s).score)); else void dayBadge(); } });
+chrome.storage.session.onChanged.addListener((c) => { if ("others" in c) void dayBadge(); });
 
 type Nudge = "doom" | "combined" | "eyes" | "stand" | "switch" | "drowsy" | "posture" | "blinky" | "welcome" | "episode" | "limit" | "break";
 const SAY: Record<Nudge, string> = {
@@ -359,8 +382,13 @@ async function held(kind: string, why: string): Promise<false> {
   return false;
 }
 const SCROLL = new Set<Nudge>(["doom", "combined", "switch"]);
+/** Draws a card into the page, in the look you chose. */
+async function paint(tabId: number, kind: string, card: Card, line?: string): Promise<void> {
+  if ((await loadLook()) === "classic") await chrome.scripting.executeScript({ target: { tabId }, func: showCard, args: [card] });
+  else await chrome.scripting.executeScript({ target: { tabId }, func: showEye, args: [await eyeCard(kind, card, line)] });
+}
 /** Shows a nudge; true if it was shown. `buttons` replace the usual ones (the first two also go on a notification). */
-async function notify(kind: Nudge, demo: boolean, say = SAY[kind], title = TITLE[kind], buttons?: Button[]): Promise<boolean> {
+async function notify(kind: Nudge, demo: boolean, say = SAY[kind], title = TITLE[kind], buttons?: Button[], line?: string): Promise<boolean> {
   if (CARE.has(kind) && (await muted(kind))) return held(kind, "muted for an hour");
   // Playing a game you chose to play: nothing may disturb you.
   if (await playing()) return held(kind, "playing a game");
@@ -383,7 +411,7 @@ async function notify(kind: Nudge, demo: boolean, say = SAY[kind], title = TITLE
   // A card in a Chrome window that isn't in front would go unseen (you're in another program): use a notification then.
   const front = !!(await chrome.windows.getLastFocused().catch(() => null))?.focused;
   if (front && tab?.id && cardSite(tab.url)) try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showCard, args: [{ title, text: say, back: CARE.has(kind) ? false : back, demo, care: CARE.has(kind) ? kind : undefined, look: kind === "posture" ? "posture" : undefined, buttons, rest, breakNow: now60 }] });
+    await paint(tab.id, kind, { title, text: say, back: CARE.has(kind) ? false : back, demo, care: CARE.has(kind) ? kind : undefined, look: kind === "posture" ? "posture" : undefined, buttons, rest, breakNow: now60 }, line);
     await chrome.notifications.clear("mirror-nudge");
     return true;
   } catch { /* not a site Mirror may draw on */ }
@@ -392,11 +420,12 @@ async function notify(kind: Nudge, demo: boolean, say = SAY[kind], title = TITLE
   // The notification's buttons do what the card's would (it has room for two).
   const actions = buttons ? buttons.filter((b) => b.action !== "done").slice(0, 2) : CARE.has(kind) ? [{ label: "Not for an hour", action: `mute:${kind}` }] : [rest ? { label: `I'm on a break (${now60 || Math.min(15, rest)} min)`, action: `break:${now60 || Math.min(15, rest)}` } : null, { label: "This is study", action: "study" }].filter((b) => b !== null);
   await chrome.storage.session.set({ noteActions: actions.map((b) => b.action) });
+  const note = await worded({ title, text: say }), plain = (await loadLook()) !== "classic";
   await chrome.notifications.create("mirror-nudge", {
     type: "basic", iconUrl: "icon128.png", priority: 2,
-    title: demo ? "Mirror (demo)" : `Mirror: ${title}`,
-    message: say,
-    ...(actions.length ? { buttons: actions.map((b) => ({ title: b.label })) } : {}),
+    title: demo ? "Mirror (demo)" : `Mirror: ${note.title}`,
+    message: note.text,
+    ...(actions.length ? { buttons: actions.map((b) => ({ title: plain ? buttonName(b.label) : b.label })) } : {}),
   });
   return true;
 }
@@ -415,49 +444,66 @@ async function playing(): Promise<boolean> {
 }
 
 // ---- Studying off-screen (shared/src/offstudy.ts): one session on all your devices, paused by what's in front ----
-type Off = { s: OffSession | null; gaps: Gap[]; credited: number[]; other?: number; asked?: number; told?: number };
-const loadOff = async (): Promise<Off> => ((await chrome.storage.local.get("off")).off as Off | undefined) ?? { s: null, gaps: [], credited: [] };
-async function offNotes(o: Off): Promise<OffNote[]> {
-  const others = ((await chrome.storage.session.get("others")).others as Live[] | undefined) ?? [];
-  return [...(o.s ? [{ d: "browser" as const, s: o.s, gaps: o.gaps, at: Date.now() }] : []), ...others.flatMap((l) => (l.offStudy && l.device !== "browser" ? [l.offStudy] : []))];
+/** `notes`: what your other devices last said about the session. `mine`: started here, so its minutes are added here (`paid` so far). `credited`: from versions before `paid`. */
+type Off = { s: OffSession | null; gaps: Gap[]; notes?: OffNote[]; mine?: boolean; paid?: OffPaid; credited?: number[]; other?: number; asked?: number; told?: number; looked?: number };
+const loadOff = async (): Promise<Off> => ((await chrome.storage.local.get("off")).off as Off | undefined) ?? { s: null, gaps: [] };
+const offHeard = async (): Promise<OffNote[]> => (((await chrome.storage.session.get("others")).others as Live[] | undefined) ?? []).flatMap((l) => (l.offStudy && l.device !== "browser" ? [l.offStudy] : []));
+const offNotes = (o: Off): OffNote[] => [...(o.s ? [{ d: "browser" as const, s: o.s, gaps: o.gaps, at: Date.now() }] : []), ...(o.notes ?? [])];
+const offMine = (o: Off): boolean => o.mine ?? o.s?.by === "browser";
+/** Once the session has ended: adds its minutes to its day, or puts them right after news from another device (offDue). */
+async function offBank(o: Off, t: SharedTrack): Promise<void> {
+  if (!o.s || !offMine(o) || (!o.paid && o.credited?.includes(o.s.since))) return;
+  const now = Date.now(), st = offState(offNotes(o), await loadBreaks(), now), due = offDue(st, o.paid, now), key = dayKey(o.s.since);
+  if (due) t.days[key] = addOff(t.days[key] ?? newDay(), due);
+  if (st && !st.running && (due || o.paid?.since !== o.s.since)) o.paid = { since: o.s.since, min: st.min };
 }
-async function offSet(on: boolean): Promise<void> {
+const offSet = (on: boolean): Promise<void> => update(async (s) => {
   const o = await loadOff(), now = Date.now();
-  if (on) Object.assign(o, { s: { since: now, by: "browser" }, gaps: [], other: 0, asked: 0 });
-  else if (o.s) { o.s = { ...o.s, endedAt: now }; o.gaps = closeGaps(o.gaps, now); }
+  // Starting again ends the round before.
+  if (o.s) { o.s = { ...o.s, endedAt: Math.min(o.s.endedAt ?? now, now) }; o.gaps = closeGaps(o.gaps, now); await offBank(o, s.real); }
+  if (on) Object.assign(o, { s: { since: now, by: "browser" }, gaps: [], notes: [], mine: true, other: 0, asked: 0 });
   await chrome.storage.local.set({ off: o });
   lastLive.sig = "";
-}
+});
 async function offOk(): Promise<void> {
-  const o = await loadOff();
-  if (o.s) { o.s = { ...o.s, okAt: Date.now() }; await chrome.storage.local.set({ off: o }); lastLive.sig = ""; }
+  const asked = await loadOff(), st = offState(offNotes(asked), await loadBreaks(), Date.now());
+  // Too late to count the time since the question: you're studying now, so a new round starts.
+  if (!st || !offOpen(st, Date.now())) return offSet(true);
+  await update(async () => { const o = await loadOff(); if (o.s) await chrome.storage.local.set({ off: { ...o, s: { ...o.s, okAt: Date.now() } } }); });
+  lastLive.sig = "";
 }
-/** Every minute: learn the session from your other devices, pause it for what's in front here, credit it when it ends, ask "Still studying?". */
+/** Every minute: learn the session from your other devices, pause it for what's in front here (null: nothing, or a break), add its minutes when it ends, ask "Still studying?". */
 async function offMinute(act: Activity | null, t: SharedTrack): Promise<void> {
-  const o = await loadOff(), now = Date.now(), notes = await offNotes(o);
-  const m = notes.reduce<OffSession | null>((a, n) => mergeSession(a, n.s), null);
+  const o = await loadOff(), now = Date.now(), heard = await offHeard(), m = heard.reduce<OffSession | null>((a, n) => mergeSession(a, n.s), o.s);
   if (!m) return;
-  if (m.since !== o.s?.since) Object.assign(o, { gaps: [], other: 0, asked: 0 });
+  if (m.since !== o.s?.since) {
+    // Started again on another device: the round before had ended by then, whether or not this device heard of it.
+    if (o.s) { o.notes = keepNotes(o.notes ?? [], heard, o.s.since); o.s = { ...o.s, endedAt: Math.min(o.s.endedAt ?? m.since, m.since) }; await offBank(o, t); }
+    Object.assign(o, { gaps: [], other: 0, asked: 0, mine: false });
+  }
   o.s = m;
-  const st = offState(await offNotes(o), await loadBreaks(), now);
+  o.notes = keepNotes(o.notes ?? [], heard, m.since);
+  // Asleep since the last look (the lid was shut): what was in front then ended there, not now.
+  if (o.looked && now - o.looked > 3 * 60000) { o.gaps = closeGaps(o.gaps, o.looked); o.other = 0; }
+  o.looked = now;
+  const st = offState(offNotes(o), await loadBreaks(), now);
   if (!st) return;
-  if (st.running) {
+  if (offOpen(st, now)) {
     const kind = act ? (act.kind === "study" || act.kind === "waste" ? act.kind : "other") : null;
     o.other = kind === "other" ? o.other || now : 0;
     o.gaps = offTrack(o.gaps, kind, now, o.other);
   }
-  const c = offCredit(st, "browser", now, o.credited);
-  if (c) {
-    if (c.min) t.days[dayKey(c.since)] = addOff(t.days[dayKey(c.since)] ?? newDay(), c.min);
-    o.credited = [...o.credited, c.since].slice(-20);
+  await offBank(o, t);
+  const due = offAsk(st, now);
+  if (offMine(o) && due && o.asked !== due) {
+    o.asked = due;
+    const ask = await worded({ title: "Still studying?", text: offQuestion(st) });
+    await chrome.notifications.create("mirror-off", { type: "basic", iconUrl: "icon128.png", priority: 2, requireInteraction: true, title: ask.title, message: ask.text, buttons: [{ title: "Still studying" }, { title: "Stop" }] });
   }
-  if (st.s.by === "browser" && st.running && st.askAt && now >= st.askAt && o.asked !== st.askAt) {
-    o.asked = st.askAt;
-    await chrome.notifications.create("mirror-off", { type: "basic", iconUrl: "icon128.png", priority: 2, requireInteraction: true, title: "Still studying?", message: `Your off-screen study timer has run ${st.min} minutes. With no answer in 10 minutes it stops at this point.`, buttons: [{ title: "Still studying" }, { title: "Stop" }] });
-  }
-  if (st.s.by === "browser" && !st.running && st.why === "paused" && o.told !== st.s.since && now - st.endAt! < 30 * 60000) {
+  if (offMine(o) && !st.running && st.why === "paused" && o.told !== st.s.since && now - st.endAt! < 30 * 60000) {
     o.told = st.s.since;
-    await chrome.notifications.create(`mirror-off-end-${now}`, { type: "basic", iconUrl: "icon128.png", priority: 0, title: "Back to studying?", message: `Your off-screen study stopped after a 20-minute pause (${st.min} min counted). Start it again from Mirror's button when you're back.` });
+    const end = await worded({ title: "Back to studying?", text: `Your off-screen study stopped after a 20-minute pause (${st.min} min counted). Start it again from Mirror's button when you're back.` });
+    await chrome.notifications.create(`mirror-off-end-${now}`, { type: "basic", iconUrl: "icon128.png", priority: 0, title: end.title, message: end.text });
   }
   await chrome.storage.local.set({ off: o });
 }
@@ -487,6 +533,8 @@ async function awayCheck(waste: boolean): Promise<void> {
   if (breakAway(await loadBreaks(), wasteAt, others.map((l) => l.wasteAt ?? 0), t)) await takeBreak(0);
   if (waste) await chrome.storage.session.set({ wasteAt: t });
 }
+/** Notifications in the words of the look you chose: the new one is plainer, and writes 2:05 pm for 14:05. */
+const worded = async (t: { title: string; text: string }) => ((await loadLook()) === "classic" ? t : { title: plainly(t.title), text: plainly(t.text) });
 /** Only if the break really ran out just now: not if it was ended early on another device. */
 async function breakEnded(): Promise<void> {
   if (!(await loadBreaks()).some(([, until]) => Math.abs(Date.now() - until) < 2 * 60000)) return;
@@ -496,7 +544,7 @@ async function breakEnded(): Promise<void> {
     const lock = { ...lockFor(host, Date.now()), name: act.label || host };
     await chrome.storage.session.set({ lock });
     await chrome.tabs.remove(tab.id).catch(() => {});
-    const { title, text } = lockText(lock.name, lock.until);
+    const { title, text } = await worded(lockText(lock.name, lock.until));
     return void chrome.notifications.create("mirror-nudge", { type: "basic", iconUrl: "icon128.png", priority: 2, title: `Mirror: ${title}`, message: text });
   }
   await notify("break", false, undefined, undefined, [{ label: "OK", action: "done", main: true }]);
@@ -514,7 +562,7 @@ async function game(tab: chrome.tabs.Tab, act: Activity, force = false): Promise
   const card = ph === "ask"
     ? { ...askText(act.label), look: "game", buttons: [...SESSION_CHOICES.map((m) => ({ label: choiceLabel(m), action: `play:${m}`, main: m === 30, resume: true })), { label: "Close it", action: "close" }] }
     : { ...timeUpText(s!, Date.now()), look: "timeup", buttons: [{ label: "Close it", action: "close", main: true }, ...(canExtend(s!, Date.now()) ? [{ label: "5 more minutes", action: "more", resume: true }] : [])] };
-  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showCard, args: [{ ...card, back: false, demo: false }] }); } catch { /* the page refused */ }
+  try { await paint(tab.id, card.look, { ...card, back: false, demo: false }); } catch { /* the page refused */ }
 }
 async function playChoice(action: string, tab: chrome.tabs.Tab | undefined): Promise<void> {
   const act = activity(tab?.url, tab?.title ?? "");
@@ -549,7 +597,11 @@ async function command(cmd: Command): Promise<void> {
   if (cmd === "expr-on" || cmd === "expr-off") return update(async () => setPosture({ ...(await loadPosture()), expressions: cmd === "expr-on" }));
   if (cmd === "alerts-on" || cmd === "alerts-off") { await chrome.storage.local.set({ alerts: { ...(await loadAlerts()), on: cmd === "alerts-on" } }); return; }
   if (cmd === "blink-now") return checkCamera(!!(await load()).demo, true);
-  if (cmd === "wipe") { await postureOff(); await chrome.storage.local.clear(); await chrome.storage.session.clear(); await chrome.alarms.clear("break-end"); }
+  if (cmd === "wipe") {
+    // The look you chose isn't data about you: it stays, or the classic look would turn into the new one.
+    const kept = await chrome.storage.local.get(["look", "dim"]);
+    await postureOff(); await chrome.storage.local.clear(); await chrome.storage.session.clear(); await chrome.storage.local.set(kept); await chrome.alarms.clear("break-end");
+  }
   await update((s) => {
     if (cmd === "wipe") return newState();
     s.pendingSwitches = 0;
@@ -563,6 +615,7 @@ async function command(cmd: Command): Promise<void> {
   });
   if (cmd === "wipe") { await unlink(); await chrome.notifications.clear("mirror-nudge"); }
   await badge(0);
+  await dayBadge();
   await syncTimer();
 }
 
@@ -585,45 +638,35 @@ async function nudgeWorked(act: Activity): Promise<void> {
   await update((st) => { const day = current(st).days[dayKey(clock(st))]; if (day) day.nudgeBack = (day.nudgeBack ?? 0) + 1; });
 }
 // ---- What the nudge can say: what you were doing before, and how long you've been here -------------
-interface Runs { study?: { label: string; start: number; last: number }; wasteSince?: number }
-/** Remembers your study run and when this stretch of time-wasting began. In this browser session only. */
-async function noteRun(act: Activity): Promise<void> {
-  const r = ((await chrome.storage.session.get("runs")).runs as Runs | undefined) ?? {}, now = Date.now();
-  if (act.kind === "study") {
-    // A gap of over 3 minutes starts a new study run.
-    r.study = r.study && now - r.study.last < 3 * 60000 ? { ...r.study, label: act.label, last: now } : { label: act.label, start: now, last: now };
-    delete r.wasteSince;
-  } else if (act.kind === "waste") r.wasteSince ??= now;
-  else delete r.wasteSince;
-  await chrome.storage.session.set({ runs: r });
-}
+const loadRuns = async (): Promise<Runs> => ((await chrome.storage.session.get("runs")).runs as Runs | undefined) ?? {};
+const noteRun = async (act: Activity): Promise<void> => chrome.storage.session.set({ runs: noteRuns(await loadRuns(), act, Date.now()) });
 /** The nudge's words, from your own data: what you were studying, how long here, how much today. */
 async function message(act: Activity, elsewhere: string | null, st?: State): Promise<{ title: string; text: string; id: string }> {
-  const r = ((await chrome.storage.session.get("runs")).runs as Runs | undefined) ?? {}, now = Date.now(), d = new Date();
+  const r = await loadRuns(), now = Date.now(), d = new Date(), here = Math.round(stay(r, now, act.label));
   const s = st ?? (await load()), day = current(s).days[dayKey(clock(s))];
   const study = r.study && now - r.study.last < 30 * 60000 ? r.study : null;
   return nudgeText({
     app: act.label, hour: d.getHours(), minute: d.getMinutes(),
     limit: ((await chrome.storage.local.get("limit")).limit as number | undefined) ?? 60, usedToday: day?.wasteMin != null ? allToday("browser", (await readOthers()) ?? [], day.wasteMin, dayKey(now), "wasteToday") : null,
-    minutesHere: r.wasteSince ? Math.round((now - r.wasteSince) / 60000) : null,
+    minutesHere: here || null,
     // Today on all your devices, the same number the apps and the widget show.
     wasteToday: day?.wasteMin != null ? allToday("browser", (await readOthers()) ?? [], day.wasteMin, dayKey(now), "wasteToday") : null,
     studyLabel: study ? studyPhrase(study.label) : null, studyMin: study ? Math.max(1, Math.round((study.last - study.start) / 60000)) : null, studyAgoMin: study ? Math.round((now - study.last) / 60000) : null,
-    elsewhere, nudgesToday: day?.nudges ?? 0, voice: await chrome.storage.local.get(["voice", "blunt"]).then(({ voice, blunt }) => voiceOf(voice, blunt)),
+    elsewhere, eye: (await loadLook()) !== "classic", nudgesToday: day?.nudges ?? 0, voice: await chrome.storage.local.get(["voice", "blunt"]).then(({ voice, blunt }) => voiceOf(voice, blunt)),
     stats: ((await chrome.storage.local.get("lineStats")).lineStats as Record<string, [number, number]> | undefined) ?? {},
   });
 }
 
 /** Left a time-waster for study on your own (5+ minutes there, no nudge in the last 5): a short, gentle note. */
-async function praiseCheck(act: Activity, from: Activity | null): Promise<void> {
+async function praiseCheck(act: Activity): Promise<void> {
   if (act.kind !== "study") return;
-  const r = ((await chrome.storage.session.get("runs")).runs as Runs | undefined) ?? {}, now = Date.now();
+  const r = await loadRuns(), now = Date.now(), here = Math.round(stay(r, now));
   const { nudgedAt } = (await chrome.storage.session.get("nudgedAt")) as { nudgedAt?: number };
-  if (!r.wasteSince || now - r.wasteSince < 5 * 60000 || (nudgedAt && now - nudgedAt < 5 * 60000)) return;
+  if (here < 5 || (nudgedAt && now - nudgedAt < 5 * 60000)) return;
   const b = praiseBudget((await chrome.storage.local.get("praise")).praise as { day: string; count: number } | undefined, dayKey(now));
   if (!b.ok) return;
   await chrome.storage.local.set({ praise: b.next });
-  const { title, text } = praiseText(from?.kind === "waste" ? from.label : "the time-waster", Math.round((now - r.wasteSince) / 60000));
+  const { title, text } = await worded(praiseText(r.waste!.name, here));
   await chrome.notifications.create(`mirror-praise-${now}`, { type: "basic", iconUrl: "icon128.png", priority: 0, title, message: text });
 }
 const lineStats = async () => ((await chrome.storage.local.get("lineStats")).lineStats as Record<string, [number, number]> | undefined) ?? {};
@@ -640,7 +683,7 @@ async function noticeSwitch(): Promise<void> {
   const from = before;
   before = act;
   void nudgeWorked(act);
-  await praiseCheck(act, from);
+  await praiseCheck(act);
   void noteRun(act);
   // Remembered so a nudge can offer the way back.
   if (tab?.id && act.kind === "study") await chrome.storage.session.set({ studyTab: tab.id });
@@ -668,7 +711,7 @@ async function confirmSwitch(): Promise<void> {
   // What your other devices were doing says more than this tab alone.
   const elsewhere = crossContext("browser", (await readOthers()) ?? [], now);
   const m = await message(act, elsewhere);
-  const shown = await notify("switch", !!s.demo, m.text, m.title);
+  const shown = await notify("switch", !!s.demo, m.text, m.title, undefined, m.id);
   if (!shown) return;
   await lineShown(m.id);
   // Counted for the report: nudges shown, and how many sent you back to study.
@@ -690,7 +733,7 @@ async function relock(tabId: number, url: string): Promise<void> {
   const lock = (await chrome.storage.session.get("lock")).lock as (Lock & { name?: string }) | undefined, host = hostOf(url);
   if (!host || !isLocked(lock, host, Date.now()) || (await chrome.storage.local.get("lockAfterBreak")).lockAfterBreak === false || (await load()).demo) return;
   await chrome.tabs.remove(tabId).catch(() => {});
-  const { title, text } = lockedText(lock!.name || host, lock!.until);
+  const { title, text } = await worded(lockedText(lock!.name || host, lock!.until));
   await chrome.notifications.create("mirror-nudge", { type: "basic", iconUrl: "icon128.png", priority: 2, title: `Mirror: ${title}`, message: text });
 }
 /** The episode per tab, in memory only, to notice the next episode of a series starting in a binge (episodeStep). */
@@ -706,12 +749,12 @@ async function episodeCheck(tabId: number, title: string): Promise<void> {
 }
 /** "This is study" on a nudge: this visit only (rules are made in the popup), and this stretch's minutes back from time-wasting. */
 async function thisIsStudy(): Promise<void> {
-  const r = ((await chrome.storage.session.get("runs")).runs as Runs | undefined) ?? {}, { tab, act, video } = await currentTab(), key = visitKey(tab?.url, video?.channel ?? null);
+  const r = await loadRuns(), { tab, act, video } = await currentTab(), key = visitKey(tab?.url, video?.channel ?? null);
   if (tab?.id === undefined || !key) return;
   await chrome.storage.session.set({ studyVisit: { tab: tab.id, key, at: Date.now() } });
   before = (await currentTab()).act;
-  const min = r.wasteSince ? Math.ceil((Date.now() - r.wasteSince) / 60000) : 0;
-  delete r.wasteSince;
+  const min = Math.ceil(stay(r, Date.now(), act.label));
+  delete r.waste;
   await chrome.storage.session.set({ runs: r });
   await update((s) => { s.doing = { label: before!.label, kind: "study" }; });
   if (min) await update((s) => { const t = current(s), k = dayKey(clock(s)); if (t.days[k]) t.days[k] = reclaim(t.days[k]!, min, act.category, new Date(clock(s)).getHours()); });
@@ -733,7 +776,12 @@ async function limitCheck(s: State, act: Activity | null): Promise<void> {
 // Auto sync at natural moments too: Chrome starting, and the screen locking (you stepping away).
 chrome.runtime.onStartup.addListener(() => void sync());
 // The tour opens once, on a fresh install only (never on updates).
-chrome.runtime.onInstalled.addListener((d) => { if (d.reason === "install") void chrome.tabs.create({ url: "tour.html" }).catch(() => {}); });
+chrome.runtime.onInstalled.addListener((d) => { if (d.reason === "install") void loadLook().then((l) => chrome.tabs.create({ url: page(l, "tour") })).catch(() => {}); });
+// Chrome forgets a changed popup when it restarts, so the chosen look is put back each time the worker starts.
+const wear = async () => chrome.action.setPopup({ popup: page(await loadLook(), "popup") });
+void wear();
+void dayBadge();
+chrome.storage.local.onChanged.addListener((c) => { if ("look" in c) void wear(); });
 chrome.idle.onStateChanged.addListener((st) => { if (st === "locked") void sync(); });
 chrome.windows.onFocusChanged.addListener((w) => { if (w !== chrome.windows.WINDOW_ID_NONE) void noticeSwitch(); });
 chrome.alarms.onAlarm.addListener((a) => {
@@ -768,7 +816,7 @@ async function card(action: string, tab: chrome.tabs.Tab | undefined): Promise<v
   // In the demo, a break isn't real.
   if (action.startsWith("break:")) return (await load()).demo ? intent() : takeBreak(Number(action.slice(6)) || 15);
   if (action === "posture-fine") return update(async () => { const p = await loadPosture(); if (p.base && p.nudgePose) await setPosture({ ...p, more: [...(p.more ?? []), p.nudgePose].slice(-4), nudgePose: undefined, coach: undefined, follow: null }); });
-  if (action === "posture-page") { await chrome.tabs.create({ url: "posture.html" }); return; }
+  if (action === "posture-page") { await chrome.tabs.create({ url: page(await loadLook(), "posture") }); return; }
   if (action === "study") return thisIsStudy();
   if (action === "purpose") {
     const okay = ((await chrome.storage.session.get("okay")).okay as string[] | undefined) ?? [];
@@ -787,11 +835,11 @@ async function card(action: string, tab: chrome.tabs.Tab | undefined): Promise<v
 
 // ---- Your rules: "this site is study", "this channel is a time-waster" ---------------------------------
 /** What a rule made now would be about, and the rule already there, if any. */
-async function ruleHere(): Promise<{ target: { type: "site" | "channel"; key: string } | null; kind: Kind | null; count: number }> {
-  const { tab, video } = await currentTab(), rules = await loadRules();
+async function ruleHere(): Promise<{ target: { type: "site" | "channel"; key: string } | null; kind: Kind | null; count: number; front: { kind: string; label: string } }> {
+  const { tab, video, act } = await currentTab(), rules = await loadRules();
   const target = ruleTarget(tab?.url, video?.channel ?? null);
   const kind = target ? (target.type === "site" ? rules.sites[target.key] : rules.channels[target.key]) ?? null : null;
-  return { target, kind, count: Object.keys(rules.sites).length + Object.keys(rules.channels).length };
+  return { target, kind, count: Object.keys(rules.sites).length + Object.keys(rules.channels).length, front: { kind: act.kind, label: act.label } };
 }
 /** Saves (or with null, removes) your rule for the current site or channel, and re-sorts the tab at once. */
 async function setRule(kind: Kind | null): Promise<void> {
@@ -817,7 +865,8 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, reply) => {
     return;
   }
   if (msg.cmd === "live") { void readOthers().then((all) => reply({ ok: true, lines: all ? liveLines("browser", all, Date.now()) : null })); return true; }
-  if (msg.cmd === "card") return;
+  // The new popup's "This is study"; every other card action is for the card itself.
+  if (msg.cmd === "card") { if (msg.action !== "study") return; void thisIsStudy().then(() => reply({ ok: true }), () => reply({ ok: false })); return true; }
   if (msg.cmd === "off") { void offSet(msg.on).then(() => reply({ ok: true })); return true; }
   if (msg.cmd === "off-add") {
     let added = 0;

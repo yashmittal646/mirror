@@ -42,7 +42,7 @@ class WatchService : Service() {
       if (Games.quiet(c)) return held(c, kind, "playing a game")
       val muteHour = { p.edit().putLong("mute_$kind", System.currentTimeMillis() + 60 * 60_000L).apply() }
       val fine = if (kind == "posture") ({ p.edit().putLong("postureFine", System.currentTimeMillis()).apply(); Unit }) else null
-      if (!Card.show(c, title, text, null, null, false, care = muteHour, look = if (kind == "posture") "posture" else "eyes", fine = fine) { }) channels(c).notify(NUDGE + 1, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text).setContentIntent(open(c)).setAutoCancel(true).build())
+      if (!Card.show(c, title, text, null, null, false, care = muteHour, look = if (kind == "posture") "posture" else "eyes", fine = fine) { }) notice(c, NUDGE + 1, title, text)
       return true
     }
     /** The road-safety warning (Road.kt); a notification when cards aren't allowed. */
@@ -50,7 +50,7 @@ class WatchService : Service() {
       val title = "Eyes up"
       val text = "You're on a road. Put the phone down."
       if (Card.show(c, title, text, null, null, false, choices = listOf(Card.Choice("Close", true, false, Road.CLOSE_AFTER) {}), look = "road") {}) return
-      channels(c).notify(NUDGE + 4, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text).setContentIntent(open(c)).setAutoCancel(true).build())
+      notice(c, NUDGE + 4, title, text)
     }
     fun start(c: Context) = c.startForegroundService(Intent(c, WatchService::class.java))
     fun stop(c: Context) {
@@ -58,10 +58,18 @@ class WatchService : Service() {
       c.getSystemService(NotificationManager::class.java).cancel(NUDGE)
     }
 
+    /** Their names are in Android's own notification settings, so they follow the look too. */
     private fun channels(c: Context) = c.getSystemService(NotificationManager::class.java).apply {
-      createNotificationChannel(NotificationChannel("watch", "Watching", NotificationManager.IMPORTANCE_LOW))
-      createNotificationChannel(NotificationChannel("nudge", "Nudges", NotificationManager.IMPORTANCE_HIGH))
-      createNotificationChannel(NotificationChannel("praise", "Praise and weekly summary", NotificationManager.IMPORTANCE_DEFAULT))
+      val old = classic(c)
+      createNotificationChannel(NotificationChannel("watch", if (old) "Watching" else "Mirror is on", NotificationManager.IMPORTANCE_LOW))
+      createNotificationChannel(NotificationChannel("nudge", if (old) "Nudges" else "Reminders", NotificationManager.IMPORTANCE_HIGH))
+      createNotificationChannel(NotificationChannel("praise", if (old) "Praise and weekly summary" else "Good news and your week", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+    /** A notification in the words of the look you chose, opened out so nothing is cut off. */
+    private fun notice(c: Context, id: Int, title: String, text: String, channel: String = "nudge", tap: PendingIntent = open(c)) {
+      val words = worded(c, text)
+      channels(c).notify(id, Notification.Builder(c, channel).setSmallIcon(R.drawable.mirror_eye).setContentTitle(worded(c, title)).setContentText(words)
+        .setStyle(Notification.BigTextStyle().bigText(words)).setContentIntent(tap).setAutoCancel(true).build())
     }
     private fun open(c: Context): PendingIntent =
       PendingIntent.getActivity(c, 0, c.packageManager.getLaunchIntentForPackage(c.packageName)!!, PendingIntent.FLAG_IMMUTABLE)
@@ -96,7 +104,7 @@ class WatchService : Service() {
           studyMin = if (study) maxOf(1, ((studyAt - p.getLong("studyStart", studyAt)) / 60_000).toInt()) else null,
           studyAgoMin = if (study) ((now - studyAt) / 60_000).toInt() else null,
           limit = facts.optInt("goal").takeIf { it > 0 }, usedToday = allWaste, // live total on all devices, not the snapshot from the last app open
-          sleepMin = facts.optInt("sleepMin").takeIf { it > 0 }, elsewhere = elsewhere, nudgesToday = log?.getInt(0) ?: 0, voice = voice(c), stats = stats,
+          sleepMin = facts.optInt("sleepMin").takeIf { it > 0 && facts.optString("day") == today }, elsewhere = elsewhere, nudgesToday = log?.getInt(0) ?: 0, voice = voice(c), stats = stats, eye = !classic(c),
         ))
       }
     } catch (e: Exception) { Log.w("Mirror", "Nudge words failed", e); null }
@@ -165,8 +173,7 @@ class WatchService : Service() {
       val n = if (p.getString("praiseDay", "") == today) p.getInt("praiseCount", 0) else 0
       if (n >= 2) return false
       p.edit().putString("praiseDay", today).putInt("praiseCount", n + 1).apply()
-      channels(c).notify(NUDGE + 2, Notification.Builder(c, "praise").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text)
-        .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open(c)).setAutoCancel(true).build())
+      notice(c, NUDGE + 2, title, text, "praise")
       return true
     }
     /** The weekly summary: Sunday from 19:00, once a week, with the words the app worked out (setNudgeFacts). */
@@ -180,9 +187,7 @@ class WatchService : Service() {
       // A summary from an old opening of the app is a stale or partial week.
       if (JSONObject(p.getString("facts", "{}")!!).optString("day") < dayKey(System.currentTimeMillis() - 2 * 86_400_000L)) return
       p.edit().putString("weeklySent", today).apply()
-      val text = w.optString("text")
-      channels(c).notify(NUDGE + 3, Notification.Builder(c, "praise").setSmallIcon(R.drawable.mirror_eye).setContentTitle(w.optString("title", "Your week"))
-        .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open(c)).setAutoCancel(true).build())
+      notice(c, NUDGE + 3, w.optString("title", "Your week"), w.optString("text"), "praise")
     }
     /** "3 days in a row within your limit": once a day from 07:00, from what the app worked out (setNudgeFacts). */
     fun streakNote(c: Context) {
@@ -236,7 +241,7 @@ class WatchService : Service() {
     private fun studying(pkg: String?, now: Long) = pkg != null && pkg == visitPkg && now - visitAt < Sort.VISIT_GAP
     private fun front(c: Context): String? = if (Usage.allowed(c)) Usage.spans(c, System.currentTimeMillis() - 60_000, System.currentTimeMillis()).lastOrNull()?.pkg else null
 
-    fun nudge(c: Context, test: Boolean, title: String = "Taking a break?", text: String = "You've been scrolling for a while.", back: String? = null, backName: String? = null, line: String? = null) {
+    fun nudge(c: Context, test: Boolean, title: String = "Taking a break?", text: String = "You've been scrolling for a while.", back: String? = null, backName: String? = null, line: String? = null, hooked: Boolean = false) {
       if (!test && Games.quiet(c)) { held(c, "scroll", "playing a game"); return }
       // Reading the other devices' notes also tells the phone of a break started on one of them.
       if (!test && nudgedElsewhere(c)) { held(c, "scroll", "another device nudged you just now"); return }
@@ -246,10 +251,12 @@ class WatchService : Service() {
       val here = if (test) null else front(c)
       if (!test) logNudge(c, back = false)
       if (!test && line != null) noteLine(c, line, worked = false)
-      if (Card.show(c, title, text, back, backName, test, study = here?.let { { markStudy(c, it) } }, breakMax = offer(c), breakNow = if (!test && streaming(c)) Breaks.now(c) else 0, onBreak = { if (!test) Breaks.start(c, it) }) { if (!test) setIntent(c, streaming(c)) }) return
+      if (Card.show(c, title, text, back, backName, test, study = here?.let { { markStudy(c, it) } }, breakMax = offer(c), breakNow = if (!test && streaming(c)) Breaks.now(c) else 0, onBreak = { if (!test) Breaks.start(c, it) }, hooked = hooked) { if (!test) setIntent(c, streaming(c)) }) return
+      val old = classic(c)
+      val words = if (old) "$title $text" else plainly(text)
       val b = Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye)
-        .setContentTitle(if (test) "Mirror (test)" else "Mirror")
-        .setContentText("$title $text")
+        .setContentTitle(if (!old) plainly(title) + (if (test) " (test)" else "") else if (test) "Mirror (test)" else "Mirror")
+        .setContentText(words).setStyle(Notification.BigTextStyle().bigText(words))
         .setContentIntent(open(c)).setAutoCancel(true)
       if (!test) {
         val on = PendingIntent.getService(c, 1, Intent(c, WatchService::class.java).setAction(INTENT), PendingIntent.FLAG_IMMUTABLE)
@@ -257,7 +264,7 @@ class WatchService : Service() {
         pauseMin(c).let { if (it > 0) b.addAction(Notification.Action.Builder(null, "I'm on a break ($it min)", on).build()) }
         if (here != null) {
           val st = PendingIntent.getService(c, 2, Intent(c, WatchService::class.java).setAction(STUDY).putExtra("pkg", here), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-          b.addAction(Notification.Action.Builder(null, "This is study", st).build())
+          b.addAction(Notification.Action.Builder(null, if (old) "This is study" else buttonName("This is study"), st).build())
         }
       }
       channels(c).notify(NUDGE, b.build())
@@ -284,8 +291,9 @@ class WatchService : Service() {
   private val quick = object : Runnable {
     override fun run() {
       if (now30()) try { cameraCheck() } catch (e: Exception) { Log.w("Mirror", "Camera check failed", e) }
-      try { switchCheck() } catch (e: Exception) { Log.e("Mirror", "Switch check failed", e) }
-      try { if (Breaks.justEnded(this@WatchService)) breakOver() } catch (e: Exception) { Log.w("Mirror", "Break end failed", e) }
+      // A break that has just run out speaks first, and alone: a scrolling nudge for the same minutes would flash by under its card.
+      val over = try { Breaks.justEnded(this@WatchService) } catch (e: Exception) { Log.w("Mirror", "Break end failed", e); false }
+      try { if (over) { prefs(this@WatchService).edit().putLong("lastAlert", System.currentTimeMillis()).apply(); breakOver() } else switchCheck() } catch (e: Exception) { Log.e("Mirror", "Switch check failed", e) }
       try { tellOthers() } catch (e: Exception) { Log.e("Mirror", "Live status failed", e) }
       try { Breaks.idle(this@WatchService, wasteNow) } catch (e: Exception) { Log.w("Mirror", "Break check failed", e) }
       try { road.tick() } catch (e: Exception) { Log.w("Mirror", "Road safety failed", e) }
@@ -303,25 +311,37 @@ class WatchService : Service() {
     handler = Handler(thread.looper)
     road = Road(this, handler)
     if (!prefs(this).contains("lecturesFrom")) prefs(this).edit().putLong("lecturesFrom", System.currentTimeMillis()).apply()
-    // Putting the phone down is the natural moment to send the latest, like stepping away from the laptop.
-    registerReceiver(screenOff, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
+    registerReceiver(screen, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) })
   }
-  private val screenOff = object : android.content.BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { SyncTask.kick(c, soon = true) }
+  private val screen = object : android.content.BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+      // Putting the phone down is the natural moment to send the latest, like stepping away from the laptop.
+      if (i.action == Intent.ACTION_SCREEN_OFF) {
+        SyncTask.kick(c, soon = true)
+        // Now, not at the next look: that may come hours later, and the phone would seem in use all that time (the study timer's pauses).
+        handler.post { try { tellOthers() } catch (e: Exception) { Log.w("Mirror", "Live status failed", e) } }
+      }
+      // Picking it up again: the widget is from before the phone slept.
+      else handler.post { try { MirrorWidget.refresh(this@WatchService) } catch (e: Exception) { Log.w("Mirror", "Widget failed", e) } }
+    }
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     channels(this)
+    val old = classic(this)
     // The text says what is true: camera checks only run when Android let the camera type start.
-    fun note(text: String) = Notification.Builder(this, "watch").setSmallIcon(R.drawable.mirror_eye)
-      .setContentTitle("Mirror is watching the scroll").setContentText(text).setContentIntent(open(this)).setOngoing(true).build()
+    fun note(text: String, plain: String) = Notification.Builder(this, "watch").setSmallIcon(R.drawable.mirror_eye)
+      .setContentTitle(if (old) "Mirror is watching the scroll" else "Mirror is on").setContentText(if (old) text else plain).setContentIntent(open(this)).setOngoing(true).build()
     // The camera type is only allowed when started while Mirror is on screen (Android's rule); otherwise it waits
     // until the next time you open Mirror, and camera checks pause until then.
     val withCamera = cameraEvery(this) > 0 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    val on = note(if (withCamera) "Camera checks every ${cameraEvery(this)} min while the screen is on. Nothing is recorded." else "Nudge checks stay on this phone.")
+    val every = cameraEvery(this)
+    val on = if (withCamera) note("Camera checks every $every min while the screen is on. Nothing is recorded.", "${if (every == 1) "Once a minute" else "Every $every minutes"} the camera checks how you sit, and now and then your eyes. No pictures are kept.")
+      else note("Nudge checks stay on this phone.", "Counting today's screen time.")
     // Location follows the same rule as the camera.
     val withRoad = Road.on(this) && Road.allowed(this)
-    val waiting = note("${if (withCamera && withRoad) "Camera and road" else if (withRoad) "Road" else "Camera"} checks wait until you open Mirror. Nothing is recorded.")
+    val waiting = note("${if (withCamera && withRoad) "Camera and road" else if (withRoad) "Road" else "Camera"} checks wait until you open Mirror. Nothing is recorded.",
+      "${if (withCamera && withRoad) "Posture checks and road warnings" else if (withRoad) "Road warnings" else "Posture checks"} start again when you open Mirror.")
     val extra = (if (withCamera && Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0) or (if (withRoad && Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
     cameraReady = false
     if (Build.VERSION.SDK_INT >= 34) {
@@ -379,7 +399,7 @@ class WatchService : Service() {
     running = false
     camera?.close(); camera = null
     road.stop()
-    try { unregisterReceiver(screenOff) } catch (_: Exception) {}
+    try { unregisterReceiver(screen) } catch (_: Exception) {}
     thread.quit()
     super.onDestroy()
   }
@@ -404,13 +424,11 @@ class WatchService : Service() {
     if (here == null || studying(here, now) || (a != null && kindNow(a, here, now).kind != "waste")) return
     p.edit().putLong("lastNudge", now).apply()
     val study = recentStudy(now, here)
-    // When this stretch on the app began, joining brief interruptions.
-    var since = recent.lastOrNull()?.start
-    if (since != null) for (sp in recent.dropLast(1).reversed()) { if (sp.pkg == here && since!! - sp.end < 3_000) since = sp.start else break }
-    val m = if (a != null) message(this, kindNow(a, here, now).label.ifEmpty { "this app" }, since, a, null) else null
-    nudge(this, false, m?.title ?: "Taking a break?", m?.text ?: "You've been scrolling for a while.${study?.let { " ${it.said}" } ?: ""}", study?.pkg, study?.name, m?.id)
+    val m = if (a != null) message(this, named(kindNow(a, here, now).label, here), stay(now), a, null) else null
+    nudge(this, false, m?.title ?: "Taking a break?", m?.text ?: "You've been scrolling for a while.${study?.let { " ${it.said}" } ?: ""}", study?.pkg, study?.name, m?.id, hooked = true)
   }
-
+  /** Reads hours of the log, so only when a reminder is about to show. */
+  private fun stay(now: Long) = Sort.stay(Usage.sorted(this, now - 6 * 3_600_000L, now))
 
   /**
    * Daily limit (shared/src/live.ts limitReached): once a day, when time-wasting today on this phone plus what your
@@ -439,9 +457,8 @@ class WatchService : Service() {
     p.edit().putString("limitDay", today).apply()
     liveSig = ""
     val h = { m: Long -> if (m < 60) "$m minute${if (m == 1L) "" else "s"}" else "${m / 60} h ${String.format(java.util.Locale.ROOT, "%02d", m % 60)} min" }
-    val text = "${h(total)} on time-wasters today across your devices: ${if (total > goal) "that's over your daily limit of" else "that's your daily limit of"} ${h(goal.toLong())}. Anything more is over it."
-    if (!Card.show(this, "Daily limit reached", text, null, null, false, choices = listOf(Card.Choice("OK", true, false) {}), look = "break") {})
-      channels(this).notify(NUDGE + 2, Notification.Builder(this, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle("Daily limit reached").setContentText(text).setContentIntent(open(this)).setAutoCancel(true).build())
+    val text = "${h(total)} on time-wasters today${if (total > mine) " across your devices" else ""}: ${if (total > goal) "that's over your daily limit of" else "that's your daily limit of"} ${h(goal.toLong())}. Anything more is over it."
+    if (!Card.show(this, "Daily limit reached", text, null, null, false, choices = listOf(Card.Choice("OK", true, false) {}), look = "break", mood = "over") {}) notice(this, NUDGE + 2, "Daily limit reached", text)
   }
 
   private class Study(val pkg: String, val name: String, val said: String)
@@ -489,7 +506,8 @@ class WatchService : Service() {
     // Reopened during the lock: close it again, without stacking cards.
     val locked = Breaks.lockedPkg(this, cur.pkg)
     if (locked > 0 && cur.pkg != packageName) {
-      if (Card.showing != "break") lockCard(cur.pkg, Breaks.lockedText(appName(cur.pkg), locked))
+      // Without the overlay permission it can't be closed: a notification every 5 seconds wouldn't help.
+      if (Card.showing != "break" && Card.allowed(this)) lockCard(cur.pkg, Breaks.lockedText(appName(cur.pkg), locked))
       return
     }
     if (Games.isGame(this, cur.pkg)) { Games.check(this, cur.pkg, cur.start); return }
@@ -533,21 +551,23 @@ class WatchService : Service() {
     // What your laptop or computer was doing says more than this phone alone.
     val elsewhere = if (study == null && Build.VERSION.SDK_INT >= 26 && Cloud.linked(this)) try { Live.cross(Cloud.read(this), now) } catch (e: Exception) { null } else null
     val was = if (study != null) " ${study.said}" else if (elsewhere != null) " $elsewhere" else ""
-    val m = message(this, act.label, since, a, elsewhere)
-    nudge(this, false, m?.title ?: "Taking a break?", m?.text ?: "${act.label} for ${spec.getLong("switchAlertSec")} seconds.$was", study?.pkg, study?.name, m?.id)
+    val name = named(act.label, cur.pkg)
+    val m = message(this, name, stay(now), a, elsewhere)
+    nudge(this, false, m?.title ?: "Taking a break?", m?.text ?: "$name for ${spec.getLong("switchAlertSec")} seconds.$was", study?.pkg, study?.name, m?.id)
   }
 
   // ---- Live status for your other devices -----------------------------------------------------
   private var liveSig = ""
   private var liveAt = 0L
 
+  /** What a reminder calls the app in front. Mirror's lists name the common ones; the rest ("This app") go by the name on their icon. */
+  private fun named(label: String, pkg: String) = if (label.isEmpty() || label.startsWith("This app") || label == "A game") appName(pkg) else label
   private fun appName(pkg: String) = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { "This app" }
   /** The "closed" card over a locked app, and the app goes away even if the card can't show. */
   private fun lockCard(pkg: String, t0: Pair<String, String>) {
     // Without the overlay permission Android won't let the phone jump home from the background, so don't say it's closed.
     val t = if (Card.allowed(this)) t0 else Pair(t0.first, t0.second.replace(" is closed until ", " is locked until ").replace(Regex("\\. Time-wasters count again from now\\.$"), ". Please close it."))
-    if (!Card.show(this, t.first, t.second, null, null, false, choices = listOf(Card.Choice("OK", true, true) { Card.goHome(this) }), look = "break") {})
-      channels(this).notify(NUDGE + 3, Notification.Builder(this, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(t.first).setContentText(t.second).setContentIntent(open(this)).setAutoCancel(true).build())
+    if (!Card.show(this, t.first, t.second, null, null, false, choices = listOf(Card.Choice("OK", true, true) { Card.goHome(this) }), look = "break") {}) notice(this, NUDGE + 3, t.first, t.second)
     Card.sendHome(this)
   }
 
@@ -563,7 +583,7 @@ class WatchService : Service() {
     val title = "Break's over"
     val text = "Hope that helped. Time-wasters count again from now."
     if (getSystemService(PowerManager::class.java).isInteractive && Card.show(this, title, text, null, null, false, choices = listOf(Card.Choice("OK", true, false) {}), look = "break") {}) return
-    channels(this).notify(NUDGE + 3, Notification.Builder(this, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text).setContentIntent(open(this)).setAutoCancel(true).build())
+    notice(this, NUDGE + 3, title, text)
   }
 
   /**
@@ -583,13 +603,12 @@ class WatchService : Service() {
     if (study >= 60 || OffStudy.now(this)?.running == true) return
     var at = from
     var free = false
-    for (sp in spans.sortedBy { it.start } + Span("", now, now)) { if (sp.start - at >= 45 * 60_000) free = true; at = maxOf(at, sp.end) }
+    for (sp in (spans + OffStudy.rounds(this).map { Span("", it.first, it.second) }).sortedBy { it.start } + Span("", now, now)) { if (sp.start - at >= 45 * 60_000) free = true; at = maxOf(at, sp.end) }
     if (!free) return
     p.edit().putString("eveningAsked", dayKey(now)).apply()
     val text = "Your phone sat unused for long stretches today. If you were studying from books or notes then, Mirror can count it."
     val open = PendingIntent.getActivity(this, 8, packageManager.getLaunchIntentForPackage(packageName), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    channels(this).notify(NUDGE + 7, Notification.Builder(this, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle("Studied off-screen today?").setContentText(text)
-      .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build())
+    notice(this, NUDGE + 7, "Studied off-screen today?", text, tap = open)
   }
 
   /** Sunday evening: offer the weekly report on WhatsApp (WeeklyAsk decides when). Only when signed in: the report is sent through the account. */
@@ -613,8 +632,7 @@ class WatchService : Service() {
     }
     p.edit().putLong("reportShownAt", now).apply()
     val tap = PendingIntent.getActivity(this, 9, Intent(this, ReportActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    channels(this).notify(NUDGE + 8, Notification.Builder(this, "praise").setSmallIcon(R.drawable.mirror_eye).setContentTitle(title).setContentText(text)
-      .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(tap).setAutoCancel(true).build())
+    notice(this, NUDGE + 8, title, text, "praise", tap)
   }
 
   /** Whether a time-waster is in front now (null: screen off or unknown), for ending a break you've left (Breaks.idle). */
@@ -632,7 +650,8 @@ class WatchService : Service() {
     wasteNow = if (on) raw.kind == "waste" else null
     val act = if (on && cur != null && raw.kind != "study" && Breaks.on(this)) Act("other", "On a break") else raw
     // Off-screen study: what's in front pauses it (works signed out too, on this phone alone).
-    OffStudy.step(this, if (act.kind == "away") null else if (act.kind == "study" || act.kind == "waste") act.kind else "other")
+    // A break is taken off as a whole, so what you open meanwhile is no pause: 20 minutes of it would end the timer.
+    OffStudy.step(this, if (act.kind == "away" || Breaks.on(this)) null else if (act.kind == "study" || act.kind == "waste") act.kind else "other")
     if (!Cloud.linked(this)) return
     val off = OffStudy.liveJson(this)
     val sig = "${act.kind}|${act.label}|${Breaks.json(this)}|${off?.let { JSONObject(it.toString()).apply { remove("at") } }}"

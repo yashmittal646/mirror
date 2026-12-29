@@ -1,6 +1,8 @@
 import { getVault, setUpVault, signIn, signOut, signUp, unlock, type Session, type Vault } from "@mirror/shared";
 import { eye, setEye, watch } from "../../ui/eye.ts";
 import { $, onState } from "./dom.ts";
+import { onNewPage } from "./look.ts";
+import { clock } from "./new/ui.ts";
 import { send } from "./store.ts";
 import { CONFIG, loadAccount, REPORT_URL } from "./sync.ts";
 
@@ -14,11 +16,16 @@ const show = (v: (typeof views)[number]) => { for (const x of views) $(x).hidden
 const val = (id: string) => $<HTMLInputElement>(id).value;
 
 async function attempt(fn: () => Promise<void>): Promise<void> {
-  const buttons = [...document.querySelectorAll("button")];
+  const buttons = [...document.querySelectorAll("button")], was = document.activeElement as HTMLElement | null;
   $("error").textContent = "";
   for (const b of buttons) b.disabled = true;
   try { await fn(); } catch (e) { $("error").textContent = e instanceof Error ? e.message : "Something went wrong."; }
   for (const b of buttons) b.disabled = false;
+  // A switched-off button loses the keyboard: give it back, or move on with the page.
+  if (document.activeElement !== document.body) return;
+  const to = was?.offsetParent ? was : [...document.querySelectorAll<HTMLElement>("main h2,main input,main button")].find((x) => x.offsetParent);
+  if (to?.tagName === "H2") to.tabIndex = -1;
+  to?.focus();
 }
 
 async function enter(get: typeof signIn): Promise<void> {
@@ -61,7 +68,7 @@ onState(async () => {
   if (!a) { if ($("linked").hidden === false || !views.some((v) => !$(v).hidden)) show(CONFIG.url ? "login" : "off"); return; }
   show("linked");
   $("who").textContent = a.session.email;
-  $("when").textContent = `${a.lastSync ? `Last synced ${new Date(a.lastSync).toLocaleTimeString()}` : "Not synced yet"}. Syncs by itself every 5 minutes and when you step away.`;
+  $("when").textContent = onNewPage() ? (a.lastSync ? `Synced at ${clock(a.lastSync)}. It happens by itself` : "Not synced yet. It happens by itself") : `${a.lastSync ? `Last synced ${new Date(a.lastSync).toLocaleTimeString()}` : "Not synced yet"}. Syncs by itself every 5 minutes and when you step away.`;
   $("problem").textContent = a.error;
   $("report").hidden = !REPORT_URL;
 });

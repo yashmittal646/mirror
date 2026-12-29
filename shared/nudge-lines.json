@@ -1,5 +1,5 @@
 {
-  "comment": "Nudge lines, shared by the Chrome extension, the Windows app and the phone (Kotlin NudgeText.kt reads this file too). A line is used only when every field in `needs` is known and at least the number given. Earlier lines are stronger; the engine rotates among the strongest few so the words don't repeat. Facts only, never shaming. The nudge voice picks the tone: plain lines always fit; \"blunt\" (tough love) lines mix in with them; \"friend\" (casual Hinglish) lines about your own data are used instead of plain ones whenever one fits; the catch-all friend line only when no specific line fits.",
+  "comment": "Nudge lines, shared by the Chrome extension, the Windows app and the phone (Kotlin NudgeText.kt reads this file too). A line is used only when every field in `needs` is known and at least the number given. Earlier lines are stronger; the engine rotates among the strongest few so the words don't repeat. Facts only, never shaming. The nudge voice picks the tone: plain lines always fit; \"blunt\" (tough love) lines mix in with them; \"friend\" (casual Hinglish) lines about your own data are used instead of plain ones whenever one fits; the catch-all friend line only when no specific line fits. `eye`: the new look's words for the same line, where minutes are written out for you (\"25 minutes\", \"1h 15m\"); a line without them says the same in both looks.",
   "lines": [
     {
       "id": "lecture",
@@ -7,7 +7,11 @@
         "studyMin": 5
       },
       "title": "Back to {studyLabel}?",
-      "text": "You were {studyMin} minutes into {studyLabel}. A few minutes of {app} usually turns into twenty."
+      "text": "You were {studyMin} minutes into {studyLabel}. A few minutes of {app} usually turns into twenty.",
+      "eye": {
+        "title": "Back to {studyLabel}?",
+        "text": "You were {studyMin} into {studyLabel}. It's easiest to pick up now, while it's fresh."
+      }
     },
     {
       "id": "bluntStudy",
@@ -16,7 +20,11 @@
         "studyMin": 5
       },
       "title": "You left {studyLabel}",
-      "text": "You'd done {studyMin} minutes of work, then opened {app}. Go back while it's still fresh."
+      "text": "You'd done {studyMin} minutes of work, then opened {app}. Go back while it's still fresh.",
+      "eye": {
+        "title": "You left {studyLabel}",
+        "text": "You'd done {studyMin} of work, then opened {app}. Go back while it's still fresh."
+      }
     },
     {
       "id": "studyAgo",
@@ -25,7 +33,11 @@
         "studyAgo": 0
       },
       "title": "You were studying {studyAgo}",
-      "text": "{studyLabel} is still open where you left it. {app} will still be here later."
+      "text": "{studyLabel} is still open where you left it. {app} will still be here later.",
+      "eye": {
+        "title": "You were studying {studyAgo}",
+        "text": "Pick {studyLabel} up where you left it. {app} will still be here later."
+      }
     },
     {
       "id": "limitOver",
@@ -33,7 +45,11 @@
         "over": 1
       },
       "title": "Past your limit",
-      "text": "{usedToday} minutes on time-wasters today, {over} over the {limit} you set for yourself. Stop here and tomorrow starts clean."
+      "text": "{usedToday} minutes on time-wasters today, {over} over the {limit} you set for yourself. Stop here and tomorrow starts clean.",
+      "eye": {
+        "title": "Past your limit",
+        "text": "{usedToday} on time-wasters today, {over} over the {limit} you set yourself. Stop here and tomorrow starts clean."
+      }
     },
     {
       "id": "bluntOver",
@@ -42,7 +58,11 @@
         "over": 1
       },
       "title": "{over} minutes over",
-      "text": "You set that limit yourself, and {app} is past it now."
+      "text": "You set that limit yourself, and {app} is past it now.",
+      "eye": {
+        "title": "{over} over",
+        "text": "You set your limit at {limit}, and {app} is past it now."
+      }
     },
     {
       "id": "limitClose",
@@ -51,7 +71,11 @@
         "usedToday": 1
       },
       "title": "{left} minutes left today",
-      "text": "You've used {usedToday} of your {limit}-minute daily limit. {app} can take the rest in one go."
+      "text": "You've used {usedToday} of your {limit}-minute daily limit. {app} can take the rest in one go.",
+      "eye": {
+        "title": "{left} left today",
+        "text": "You've used {usedToday} of your {limit} for today. One long scroll on {app} would use up the rest."
+      }
     },
     {
       "id": "lateSleep",
@@ -85,7 +109,11 @@
         "elsewhere": 0
       },
       "title": "Taking a break?",
-      "text": "{elsewhere} Pick that back up while it's fresh."
+      "text": "{elsewhere} Pick that back up while it's fresh.",
+      "eye": {
+        "title": "Back to studying?",
+        "text": "{elsewhere} Pick that back up while it's fresh."
+      }
     },
     {
       "id": "wasteDay",
@@ -93,7 +121,11 @@
         "wasteToday": 30
       },
       "title": "{wasteToday} minutes today",
-      "text": "That's how long time-wasters have had you today, {lectures}. Close {app} and keep the rest of the day."
+      "text": "That's how long time-wasters have had you today, {lectures}. Close {app} and keep the rest of the day.",
+      "eye": {
+        "title": "{wasteToday} today",
+        "text": "That's your time on time-wasters so far, {lectures}. Close {app} and keep the rest of the day."
+      }
     },
     {
       "id": "bluntWaste",
@@ -102,7 +134,11 @@
         "wasteToday": 60
       },
       "title": "{wasteToday} minutes so far",
-      "text": "That's {wasteToday} minutes on time-wasters today, and {app} is adding to it. Stop here and the rest of the day is yours."
+      "text": "That's {wasteToday} minutes on time-wasters today, and {app} is adding to it. Stop here and the rest of the day is yours.",
+      "eye": {
+        "title": "{wasteToday} so far",
+        "text": "That's time-wasters today, and {app} is adding to it. Stop here and the rest of the day is yours."
+      }
     },
     {
       "id": "here",
@@ -110,7 +146,11 @@
         "minutesHere": 10
       },
       "title": "{minutesHere} minutes on {app}",
-      "text": "Was it worth {minutesHere} minutes? If not, the next ten won't be either."
+      "text": "Was it worth {minutesHere} minutes? If not, the next ten won't be either.",
+      "eye": {
+        "title": "{minutesHere} on {app}",
+        "text": "All in one go. Close it here, or take a break on purpose."
+      }
     },
     {
       "id": "bluntHere",
@@ -119,13 +159,21 @@
         "minutesHere": 15
       },
       "title": "{minutesHere} minutes in",
-      "text": "{minutesHere} minutes on {app} so far. Close it while the day still has room."
+      "text": "{minutesHere} minutes on {app} so far. Close it while the day still has room.",
+      "eye": {
+        "title": "{minutesHere} already",
+        "text": "That's how long you've been on {app}. Close it while the day still has room."
+      }
     },
     {
       "id": "small",
       "needs": {},
       "title": "Taking a break?",
-      "text": "Close {app} for ten minutes. If you still want it after, it'll still be there."
+      "text": "Close {app} for ten minutes. If you still want it after, it'll still be there.",
+      "eye": {
+        "title": "Ten minutes without it?",
+        "text": "Close {app} for ten minutes. If you still want it after that, it'll still be there."
+      }
     },
     {
       "id": "bluntAny",
@@ -141,7 +189,11 @@
         "studyMin": 5
       },
       "title": "Arre, beech mein hi?",
-      "text": "{studyLabel}: {studyMin} minute ho gaye the. {app} baad mein bhi yahin milega, pakka."
+      "text": "{studyLabel}: {studyMin} minute ho gaye the. {app} baad mein bhi yahin milega, pakka.",
+      "eye": {
+        "title": "Arre, beech mein hi?",
+        "text": "{studyLabel}: {studyMin} ho gaye the. {app} baad mein bhi yahin milega, pakka."
+      }
     },
     {
       "id": "friendOver",
@@ -150,7 +202,11 @@
         "over": 1
       },
       "title": "Limit cross ho gayi yaar",
-      "text": "Aaj {usedToday} minute ho gaye, limit {limit} ki thi. Yahin rok dete hain?"
+      "text": "Aaj {usedToday} minute ho gaye, limit {limit} ki thi. Yahin rok dete hain?",
+      "eye": {
+        "title": "Limit cross ho gayi yaar",
+        "text": "Aaj {usedToday} ho gaye, limit {limit} ki thi. Yahin rok dete hain?"
+      }
     },
     {
       "id": "friendSleep",
@@ -179,7 +235,11 @@
         "usedToday": 1
       },
       "title": "Sirf {left} minute bache",
-      "text": "{limit} minute ki limit mein se {usedToday} ho gaye. {app} baaki sab ek baar mein kha jayega."
+      "text": "{limit} minute ki limit mein se {usedToday} ho gaye. {app} baaki sab ek baar mein kha jayega.",
+      "eye": {
+        "title": "Sirf {left} bache",
+        "text": "{limit} ki limit mein se {usedToday} ho gaye. {app} baaki sab ek baar mein kha jayega."
+      }
     },
     {
       "id": "friendElsewhere",
@@ -197,7 +257,11 @@
         "wasteToday": 30
       },
       "title": "Aaj {wasteToday} minute",
-      "text": "Time-wasters pe aaj {wasteToday} minute ho gaye, {lectures}. {app} band karke din ka baaki hissa bacha le."
+      "text": "Time-wasters pe aaj {wasteToday} minute ho gaye, {lectures}. {app} band karke din ka baaki hissa bacha le.",
+      "eye": {
+        "title": "Aaj {wasteToday}",
+        "text": "Time-wasters pe aaj {wasteToday} ho gaye, {lectures}. {app} band karke din ka baaki hissa bacha le."
+      }
     },
     {
       "id": "friendHere",
@@ -206,7 +270,11 @@
         "minutesHere": 10
       },
       "title": "{minutesHere} minute ho gaye",
-      "text": "{app} pe {minutesHere} minute nikal gaye. Ek glass paani pee le, phir sochna."
+      "text": "{app} pe {minutesHere} minute nikal gaye. Ek glass paani pee le, phir sochna.",
+      "eye": {
+        "title": "{minutesHere} ho gaye",
+        "text": "{app} pe {minutesHere} nikal gaye. Ek glass paani pee le, phir sochna."
+      }
     },
     {
       "id": "friendAny",

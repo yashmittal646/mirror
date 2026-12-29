@@ -9,6 +9,8 @@ export interface Fit { n: number; r: number; slope: number; p: number }
 export interface Insight extends Fit { id: string; text: string; pAdjusted: number; demo: boolean }
 
 export const MIN_NIGHTS = 10;
+/** Smallest effect worth telling anyone: minutes of sleep, or percentage points of slouching. */
+const MIN_EFFECT = 5;
 const ALPHA = 0.1, MIN_R = 0.3, STEP_MIN = 30;
 
 function logGamma(z: number): number {
@@ -87,13 +89,14 @@ export function findInsights(rows: NightRow[], demo: boolean): Insight[] {
     const xs: number[] = [], ys: number[] = [];
     for (const row of rows) { const x = h.x(row), y = h.y(row); if (x !== null && y !== null) { xs.push(x); ys.push(y); } }
     const f = xs.length >= MIN_NIGHTS ? fit(xs, ys) : null;
-    return f ? [{ h, f }] : [];
+    return f ? [{ h, f, spread: Math.max(...xs) - Math.min(...xs) }] : [];
   });
   const adj = adjust(tested.map((t) => t.f.p));
-  return tested.flatMap(({ h, f }, i): Insight[] => {
+  return tested.flatMap(({ h, f, spread }, i): Insight[] => {
     const pAdjusted = adj[i]!;
     const effect = Math.round(Math.abs(f.slope * STEP_MIN));
-    if (pAdjusted >= ALPHA || Math.abs(f.r) <= MIN_R || effect < 1) return [];
+    // "Each extra 30 min" says nothing true about days that never differed by 30 min: a few minutes would be blown up into hours.
+    if (pAdjusted >= ALPHA || Math.abs(f.r) <= MIN_R || effect < MIN_EFFECT || spread < STEP_MIN) return [];
     const text = h.say(effect, f.slope, f.n);
     return [{ ...f, id: h.id, text, pAdjusted, demo }];
   }).sort((a, b) => a.pAdjusted - b.pAdjusted);

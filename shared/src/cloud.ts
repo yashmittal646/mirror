@@ -179,9 +179,10 @@ export async function readLive(c: CloudConfig, u: Unlocked): Promise<Live[]> {
 }
 
 const PAGE = 500;
-export interface Download { packets: DevicePacket[]; unreadable: number; sample: string | null }
+/** `left`: why each unreadable day was left out. */
+export interface Download { packets: DevicePacket[]; unreadable: number; left: string[]; sample: string | null }
 export async function download(c: CloudConfig, u: Unlocked): Promise<Download> {
-  const out: Download = { packets: [], unreadable: 0, sample: null }, live = new Set([...(await Promise.all(PLACES.map((p) => liveId(u.key, p)))), await devicesSlot(u.key)]);
+  const out: Download = { packets: [], unreadable: 0, left: [], sample: null }, live = new Set([...(await Promise.all(PLACES.map((p) => liveId(u.key, p)))), await devicesSlot(u.key)]);
   for (let offset = 0; ; offset += PAGE) {
     const rows = (await call(c, `/rest/v1/records?select=id,data&order=id&limit=${PAGE}&offset=${offset}`, { token: u.session.access })) as { id: string; data: string }[];
     for (const r of rows) {
@@ -189,8 +190,9 @@ export async function download(c: CloudConfig, u: Unlocked): Promise<Download> {
       out.sample ??= r.data;
       try {
         const v = validatePacket(await openRecord(u.key, u.session.userId, r.id, r.data));
-        if (v.ok) out.packets.push(v.packet); else out.unreadable++;
-      } catch { out.unreadable++; }
+        if (v.ok) out.packets.push(v.packet); else out.left.push(v.error);
+      } catch { out.left.push("Locked with another key"); }
+      out.unreadable = out.left.length;
     }
     if (rows.length < PAGE) return out;
   }

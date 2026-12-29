@@ -9,7 +9,7 @@ interface Step { title: string; why: string; done: () => boolean | Promise<boole
 
 const granted = async (p: string) => PermissionsAndroid.check(p as never).catch(() => false);
 const STEPS: Step[] = [
-  { title: "See which app is open", why: "Mirror counts time per kind of app (study, feeds, video) from Android's usage log. App names stay on this phone.", done: () => Native.hasUsageAccess(), ask: () => Native.openUsageSettings(), required: true, cta: "Open usage access" },
+  { title: "See which app is open", why: "Mirror counts time per kind of app (study, feeds, video) from Android's usage log. Nobody else can see your apps, not even us.", done: () => Native.hasUsageAccess(), ask: () => Native.openUsageSettings(), required: true, cta: "Open usage access" },
   { title: "Send you nudges", why: "Nudges, praise and your Sunday summary arrive as notifications when the card can't be shown.", done: () => Number(Platform.Version) < 33 || granted(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS!), ask: () => PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS!), cta: "Allow notifications" },
   { title: "Show the nudge card", why: "The card appears over the app you're scrolling, so you can't miss it. Without this, nudges are just notifications.", done: () => Native.canOverlay(), ask: () => Native.openOverlaySettings(), cta: "Allow the card" },
   { title: "Tell lectures from entertainment", why: "Reads the title of the video playing on YouTube, so a lecture counts as study. Titles are judged on the phone and dropped.", done: () => Native.canSeeMedia(), ask: () => Native.openMediaSettings(), cta: "Allow reading titles" },
