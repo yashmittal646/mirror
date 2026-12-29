@@ -32,7 +32,7 @@ export interface NudgeFacts {
   voice?: Voice;
   /** How many nudges today so far: rotates the wording. */
   nudgesToday?: number | null;
-  /** The new look: the lines' `eye` words where they have them, with minutes written out. */
+  /** The phone and Chrome: the lines' `eye` words where they have them, with minutes written out. */
   eye?: boolean;
 }
 /** The shared line list, also handed to the phone's watcher. */
@@ -48,7 +48,7 @@ interface Line { id: string; tone?: string; needs: Record<string, number>; title
 /** Descriptions ("A film or show", "YouTube: entertainment") are not names: a nudge says "this" for them. Kotlin: NudgeText.appName. */
 export const appName = (label: string): string => (!label || /^(A film or show|Looks like entertainment|YouTube: |Browsing YouTube|A video |Watching a video|Shopping|This app)/.test(label) ? "this" : label.replace(/ \(your rule\)$/, ""));
 const hm = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`);
-/** The new look's minutes: 1 minute, 25 minutes, 1 hour, 1h 15m. */
+/** The phone's and Chrome's minutes: 1 minute, 25 minutes, 1 hour, 1h 15m. */
 const written = (m: number) => (m < 60 ? `${m} minute${m === 1 ? "" : "s"}` : m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60} hour${m === 60 ? "" : "s"}`);
 const MINUTES = new Set(["minutesHere", "wasteToday", "studyMin", "limit", "usedToday", "left", "over"]);
 

@@ -54,10 +54,6 @@ internal fun night(c: Context): Boolean = when (WatchService.prefs(c).getString(
   "never" -> false
   else -> Calendar.getInstance().get(Calendar.HOUR_OF_DAY).let { it >= 20 || it < 6 }
 }
-/** The look chosen in the app; the new one until you go back. */
-internal fun classic(c: Context) = WatchService.prefs(c).getString("look", null) == "classic"
-/** A sentence both looks share, in the words of the one you chose. */
-internal fun worded(c: Context, text: String) = if (classic(c)) text else plainly(text)
 
 /** Mirror's letters: Anybody for the big words and numbers, Schibsted Grotesk for the rest. */
 internal fun letters(c: Context, font: Int): Typeface =

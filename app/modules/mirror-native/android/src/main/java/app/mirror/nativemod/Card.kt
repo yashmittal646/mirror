@@ -2,11 +2,7 @@ package app.mirror.nativemod
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.ColorDrawable
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -14,15 +10,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.NumberPicker
-import android.widget.TextView
 
 /**
  * The nudge you cannot miss: a card drawn over whatever app is open, the phone version of the laptop card.
@@ -63,23 +53,7 @@ object Card {
   /** `waitMs`: how long before it can be pressed. */
   class Choice(val label: String, val main: Boolean, val leaves: Boolean, val waitMs: Long = 0, val act: () -> Unit)
 
-  /** Each kind of nudge looks different, so you know what it's about before reading it. */
-  private class Look(val bg: String, val edge: String, val tag: String)
-  private val LOOKS = mapOf(
-    "scroll" to Look("#FFD447", "#FF4A26", "SCROLLING"),
-    "posture" to Look("#BFECCB", "#1E7A4A", "POSTURE"),
-    "eyes" to Look("#D6DCFF", "#2536E8", "EYES"),
-    "game" to Look("#E6D9FF", "#6B2FD9", "GAME TIME"),
-    "break" to Look("#BFECCB", "#1E7A4A", "BREAK"),
-    "timeup" to Look("#FFC4B5", "#B81F05", "TIME'S UP"),
-    "road" to Look("#FF4A26", "#17101F", "ROAD SAFETY"),
-    "report" to Look("#FFD447", "#17101F", "YOUR WEEK"),
-  )
-
-  /**
-   * What a card is drawn with: the classic card below, or the eye (EyeCard.kt). What the buttons say and do is decided once,
-   * in `show`, for both.
-   */
+  /** What a card is drawn with: the eye (EyeCard.kt). What the buttons say and do is decided in `show`. */
   internal interface Face {
     val view: View
     /** It covers the whole screen, under the status and navigation bars too. */
@@ -96,66 +70,12 @@ object Card {
     fun leave(gone: () -> Unit)
   }
 
-  /** The classic card, kept as it was: a colour for each kind, an ink edge and a solid shadow. */
-  private class Classic(private val c: Context, title: String, text: String, test: Boolean, look: String) : Face {
-    private val ink = Color.parseColor("#17101F")
-    private val style = LOOKS[look] ?: LOOKS["scroll"]!!
-    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics).toInt()
-    private val card = LinearLayout(c).apply {
-      orientation = LinearLayout.VERTICAL
-      // A solid block offset 12dp down and right, like the laptop cards' `box-shadow: 12px 12px 0`.
-      val off = dp(12)
-      setPadding(dp(24), dp(24), dp(24) + off, dp(22) + off)
-      background = android.graphics.drawable.LayerDrawable(arrayOf(ColorDrawable(Color.parseColor(style.edge)), ColorDrawable(Color.parseColor(style.bg)))).apply {
-        setLayerInset(0, off, off, 0, 0); setLayerInset(1, 0, 0, off, off)
-      }
-    }
-    override val view = FrameLayout(c).apply {
-      setBackgroundColor(Color.parseColor(if (look == "road") "#B81F05" else "#C717101F"))
-      addView(card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply { setMargins(dp(20), 0, dp(20), 0) })
-    }
-    override val whole = false
-    override val leaveMs = 0L
-    private fun text(s: String, size: Float, bold: Boolean, bottom: Int) = TextView(c).apply {
-      this.text = s; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-      typeface = if (bold) Typeface.create("sans-serif-black", Typeface.BOLD) else Typeface.DEFAULT
-      setPadding(0, 0, 0, dp(bottom))
-    }
-    private val top: Int
-    init {
-      card.addView(text("MIRROR · ${style.tag}${if (test) " (TEST)" else ""}", 12f, true, 10).apply { letterSpacing = 0.15f })
-      card.addView(text(title.uppercase(), 34f, true, 10).apply { setLineSpacing(0f, 0.9f) })
-      card.addView(text(text, 17f, false, 20))
-      top = card.childCount
-    }
-    override fun button(label: String, main: Boolean, waitMs: Long, press: () -> Unit) {
-      val b = Button(c).apply {
-        this.text = label; isAllCaps = false; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); typeface = Typeface.DEFAULT_BOLD
-        setTextColor(if (main) Color.WHITE else ink)
-        background = GradientDrawable().apply { setColor(if (main) ink else Color.TRANSPARENT); setStroke(dp(3), ink) }
-        setOnClickListener { press() }
-        card.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(54)).apply { topMargin = dp(10) })
-      }
-      if (waitMs > 0) {
-        b.isEnabled = false; b.alpha = 0.6f; b.text = "$label (in ${waitMs / 1000} seconds)"
-        Card.main.postDelayed({ b.isEnabled = true; b.alpha = 1f; b.text = label }, waitMs)
-      }
-    }
-    override fun clear() { while (card.childCount > top) card.removeViewAt(top) }
-    override fun wheel(max: Int) = NumberPicker(c).apply {
-      if (Build.VERSION.SDK_INT >= 29) { textColor = ink; textSize = dp(30).toFloat() }
-      card.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(170)))
-    }
-    override fun enter() { card.scaleX = 0.7f; card.scaleY = 0.7f; card.alpha = 0f; card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320).start() }
-    override fun leave(gone: () -> Unit) = gone()
-  }
-
-  /** `mood` (the new look's colour when the kind doesn't say it: calm, close, over, rest, plain) and `hooked` (a feed has had you for a while) only change how the eye looks. */
+  /** `mood` (the lids' colour when the kind doesn't say it: calm, close, over, rest, plain) and `hooked` (a feed has had you for a while) only change how the eye looks. */
   fun show(c: Context, title: String, text: String, back: String?, backName: String?, test: Boolean, care: (() -> Unit)? = null, choices: List<Choice>? = null, look: String = "scroll", fine: (() -> Unit)? = null, study: (() -> Unit)? = null, breakMax: Int = 0, breakNow: Int = 0, onBreak: (Int) -> Unit = {}, mood: String? = null, hooked: Boolean = false, onNotNow: () -> Unit): Boolean {
     // Nothing may push the road warning away: that nudge comes as a notification.
     if (!allowed(c) || (showing == "road" && look != "road")) return false
     // Drawn here, off the main thread: today goes into the iris.
-    val eye = if (classic(c)) null else try { EyeLook.of(c, look, mood, hooked) } catch (e: Exception) { android.util.Log.w("Mirror", "The eye failed; the classic card instead", e); null }
+    val eye = try { EyeLook.of(c, look, mood, hooked) } catch (e: Exception) { android.util.Log.w("Mirror", "The eye failed; a notification instead", e); return false }
     main.post {
       // Checked again: drawing the eye takes a moment, and a road warning may have come up meanwhile.
       if (showing == "road" && look != "road") return@post
@@ -164,13 +84,12 @@ object Card {
       val wm = c.getSystemService(WindowManager::class.java)
       // Checks made with the camera say so: "how does it know?" is the first thing people ask.
       val from = if (test) "Mirror (test)" else if (look == "posture" || look == "eyes") "Mirror's camera check" else "Mirror"
-      val new = if (eye == null) null else EyeCard(c, plainly(title), plainly(text), from, eye)
-      val face = new ?: Classic(c, title, text, test, look)
+      val face = EyeCard(c, plainly(title), plainly(text), from, eye)
       // Leaving the app: give the sound back only once it is off screen, so its audio doesn't blip.
-      // `stay`: the card stays up (the break wheel, and back from it). `backKey`: the phone's Back presses it too (new look).
+      // `stay`: the card stays up (the break wheel, and back from it). `backKey`: the phone's Back presses it too.
       fun button(label: String, filled: Boolean, leaves: Boolean = true, stay: Boolean = false, waitMs: Long = 0, backKey: Boolean = false, act: () -> Unit) {
         val press = { if (stay) act() else if (leaves) { act(); hide(c, 1200) } else { hide(c); act() } }
-        if (backKey) new?.onBack = press
+        if (backKey) face.onBack = press
         face.button(label, filled, waitMs, press)
       }
       val home = { c.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -193,7 +112,7 @@ object Card {
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
             contentDescription = "Break length in minutes"
           }
-          button(if (new == null) "Start break" else "Start the break", true, leaves = false) { onBreak(pick.value) }
+          button("Start the break", true, leaves = false) { onBreak(pick.value) }
           button("Back", false, stay = true, backKey = true) { choose() }
         }
         choose = {

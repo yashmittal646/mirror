@@ -98,7 +98,7 @@ test("the headline never says close while a third of the limit is left", () => {
   assert.equal(headline(0, 0, 75, 9), "Good morning");
   assert.equal(headline(0, 0, 75, 2), "Nothing wasted yet");
 });
-test("sentences shared with the classic look read plainly in the new one", () => {
+test("sentences shared with the Windows app read plainly on the phone and in Chrome", () => {
   const now = new Date(2026, 11, 28, 14, 5).getTime();
   assert.equal(plainly(lockText("Instagram", now).text), "Your break ran out with Instagram open, so it's shut until 2:05\u00a0pm. You can turn this off in Mirror, under Reminders.");
   assert.equal(plainly(lockedText("Instagram", now).text), "Your break ran out while Instagram was open, so it stays shut until 2:05\u00a0pm. You can turn this off in Mirror, under Reminders.");
@@ -109,7 +109,7 @@ test("sentences shared with the classic look read plainly in the new one", () =>
   assert.equal(pattern("Each extra 30 min of late-night laptop use was associated with about 83 min less sleep (20 nights)."), "Each extra 30 minutes of late-night laptop use was linked with about 1h 23m less sleep (20 nights).");
   assert.equal(pattern("On days with 30 min more doom-scrolling on the laptop, the share of your desk time spent slouching was about 9 percentage points higher (21 days)."), "On days with 30 minutes more long scrolling on the laptop, you slouched about 5 minutes more in every hour at the desk (21 days).");
   assert.equal(pattern("On days with 30 min more doom-scrolling on the laptop, the share of your desk time spent slouching was about 1 percentage points lower (21 days)."), "On days with 30 minutes more long scrolling on the laptop, you slouched about 1 minute less in every hour at the desk (21 days).");
-  // Every nudge line, filled in: no "25 minutes minutes", no blanks, no classic-only words.
+  // Every nudge line, filled in: no "25 minutes minutes", no blanks, no Windows-only words.
   const facts = { app: "Instagram", hour: 23, minute: 5, minutesHere: 25, wasteToday: 83, studyLabel: "your lecture on YouTube", studyMin: 18, studyAgoMin: 6, limit: 75, sleepMin: 397, elsewhere: "Your laptop was on a lecture 2 minutes ago.", eye: true };
   for (const l of NUDGE_LINES.lines as unknown as { id: string; tone?: string }[]) {
     const only = { [l.id]: [1, 40] as [number, number] }, voice = l.tone === "friend" ? "friend" as const : "blunt" as const;

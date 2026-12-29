@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- The break wheel on the new look's nudge: Mirror's letters, no divider lines (EyeCard.kt). -->
+  <!-- The break wheel on a reminder: Mirror's letters, no divider lines (EyeCard.kt). -->
   <style name="MirrorWheel" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
     <item name="android:fontFamily">@font/mirror_head</item>
     <item name="android:colorControlNormal">@android:color/transparent</item>

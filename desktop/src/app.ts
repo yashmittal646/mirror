@@ -233,6 +233,6 @@ function tour(first: boolean): void {
   if (first && toured) return;
   touring = toured = true;
   const box = $("tour"); box.hidden = false;
-  showTour(box, "desktop", () => { box.hidden = true; box.replaceChildren(); touring = false; if (first) void mirror.send({ cmd: "tour-done" }); });
+  showTour(box, () => { box.hidden = true; box.replaceChildren(); touring = false; if (first) void mirror.send({ cmd: "tour-done" }); });
 }
 $("tour-again").onclick = () => tour(false);

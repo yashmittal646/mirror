@@ -53,7 +53,7 @@ internal class EyeLook(val skin: Skin, val iris: Bitmap, val pupil: Float = EyeA
       // Always in full colour, and at once: no usage log to read first.
       if (look == "road") return EyeLook(Skin.of("over", false), EyeArt.stopPicture(px), EyeArt.R * 0.27f, up = true)
       // The day's threads are drawn only where the day is the point: scrolling, and the limit ("over").
-      val day = if (look == "scroll" || mood == "over") EyeDay.of(c) else EyeDay.EMPTY
+      val day = if (look == "scroll" || mood == "over") try { EyeDay.of(c) } catch (e: Exception) { android.util.Log.w("Mirror", "No day in the eye", e); EyeDay.EMPTY } else EyeDay.EMPTY
       val m = mood ?: when (look) { "posture", "eyes" -> "calm"; "game", "break" -> "rest"; "timeup" -> "over"; "report" -> "plain"; else -> if (day.used >= 1) "over" else "close" }
       return EyeLook(Skin.of(m, night(c)), if (hooked) EyeArt.spiralPicture(px) else EyeArt.dayPicture(px, day), spins = hooked, droop = if (look == "eyes") 0.34f else 0f)
     }
@@ -61,7 +61,7 @@ internal class EyeLook(val skin: Skin, val iris: Bitmap, val pupil: Float = EyeA
 }
 
 /**
- * The new look's reminder: lids close over the app and open on an eye that looks at you, with today in its iris. The words and
+ * A reminder: lids close over the app and open on an eye that looks at you, with today in its iris. The words and
  * buttons are on the lower lid. The same moves as the laptop's (extension/src/new/overlay.ts). `from`: who is speaking,
  * Mirror or its camera check.
  */

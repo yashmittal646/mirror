@@ -1,9 +1,9 @@
-// The first-run tour, drawn the same way in the Chrome extension and the Windows app.
-import { tourCards, TOUR_DONE, type TourDevice } from "@mirror/shared";
+// The first-run tour, in the Windows app.
+import { tourCards, TOUR_DONE } from "@mirror/shared";
 
 /** Shows the six cards inside `root` (emptied first). `onEnd` runs once, on Skip, Esc or the last button. */
-export function showTour(root: HTMLElement, device: TourDevice, onEnd: () => void): void {
-  const cards = tourCards(device);
+export function showTour(root: HTMLElement, onEnd: () => void): void {
+  const cards = tourCards();
   let i = 0, ended = false;
   const end = (): void => { if (ended) return; ended = true; document.removeEventListener("keydown", key); onEnd(); };
   const go = (n: number): void => { i = Math.max(0, Math.min(cards.length - 1, n)); draw(); };
@@ -26,15 +26,15 @@ export function showTour(root: HTMLElement, device: TourDevice, onEnd: () => voi
     skip.onclick = end; on.onclick = next;
     if (i < cards.length - 1) row.append(skip); row.append(on);
     box.append(count, h);
-    if (i === 1) box.append(mini(device)); // the nudge card, drawn small
+    if (i === 1) box.append(mini()); // the nudge card, drawn small
     box.append(el("p", "tour-text", c.text), dots, row);
     root.replaceChildren(box);
     on.focus();
   }
-  function mini(d: TourDevice): HTMLElement {
+  function mini(): HTMLElement {
     const m = el("div", "tour-mini"); m.setAttribute("aria-hidden", "true");
     m.append(el("b", "", "25 minutes on Instagram today"));
-    for (const t of [d === "phone" ? "Close this app" : d === "browser" ? "Close this tab" : "Close it", "I'm on a break", "This is study"]) m.append(el("span", "", t));
+    for (const t of ["Close it", "I'm on a break", "This is study"]) m.append(el("span", "", t));
     return m;
   }
   draw();

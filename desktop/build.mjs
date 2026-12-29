@@ -21,4 +21,5 @@ const vision = fileURLToPath(new URL(".", import.meta.resolve("@mediapipe/tasks-
 for (const f of ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]) await cp(`${vision}wasm/${f}`, here(`dist/vision/${f}`));
 await cp(here("../models/pose/pose_landmarker_full.task"), here("dist/vision/pose_landmarker_full.task"));
 await addUi(here("dist"));
+await cp(here("../ui/tour.css"), here("dist/tour.css"));
 console.log(`Built desktop/dist (privacy check passed, sync ${c.url ? "on" : "off"})`);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { finishedNight, lastNight, sleepByDay } from "@mirror/shared";
+import { finishedNight, sleepByDay } from "@mirror/shared";
 const mins = (r: Record<string, { min: number }>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.min]));
 const t = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime();
 
@@ -15,9 +15,6 @@ test("\"last night\" is the night you woke up from, also in the evening and afte
 });
 test("overlapping sources count once; naps and bad spans are ignored", () => {
   assert.deepEqual(mins(sleepByDay([{ start: t(24, 23), end: t(25, 3) }, { start: t(25, 1), end: t(25, 5) }, { start: t(25, 14), end: t(25, 15) }, { start: t(25, 2), end: t(25, 1) }])), { "2026-11-24": 360 });
-});
-test("last night: yesterday's date all morning", () => {
-  for (const h of [1, 9, 17]) assert.equal(lastNight(t(25, h)), "2026-11-24");
 });
 test("a late sleeper keeps the stage after noon", () => {
   assert.deepEqual(mins(sleepByDay([{ start: t(25, 5), end: t(25, 12), session: t(25, 5) }, { start: t(25, 12), end: t(25, 13), session: t(25, 5) }])), { "2026-11-24": 480 });

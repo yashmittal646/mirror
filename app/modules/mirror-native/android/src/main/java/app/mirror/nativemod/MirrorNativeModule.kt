@@ -161,8 +161,7 @@ class MirrorNativeModule : Module() {
     }
     Function("canSeeMedia") { MediaWatch.allowed(context) }
     Function("openMediaSettings") { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    // Which look the nudges and the widget wear ("new" or "classic"), and when they go dark ("night", "always", "never").
-    Function("setLook") { look: String -> WatchService.prefs(context).edit().putString("look", look).apply(); MirrorWidget.redraw(context) }
+    // When the reminders and the widget go dark: "night", "always" or "never".
     Function("setDim") { dim: String -> WatchService.prefs(context).edit().putString("dim", dim).apply(); MirrorWidget.redraw(context) }
     // Android asks "add to home screen?" itself. False where the launcher can't.
     Function("pinWidget") { MirrorWidget.pin(context) }

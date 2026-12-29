@@ -1,8 +1,9 @@
-// The new look's reminder, drawn into a time-wasting page by the background, with chrome.scripting. Like the classic card
-// (../overlay.ts) it is copied into the page on its own, so it must not use anything from outside this function, and it
-// reads nothing from the page.
+// A reminder, drawn into a time-wasting page by the background, with chrome.scripting. It is copied into the page on its own,
+// so it must not use anything from outside this function, and it reads nothing from the page.
 import type { Skin } from "@mirror/shared";
-import type { Card } from "../overlay.ts";
+
+/** `care`: a reminder about you (posture, eyes, drowsiness), named so "Mute for an hour" mutes that kind. `rest`: the longest break on the wheel. */
+export interface Card { title: string; text: string; back: boolean; demo: boolean; care?: string; rest?: number; breakNow?: number; buttons?: { label: string; action: string; main?: boolean; resume?: boolean }[] }
 
 /** What the background adds: the lids' colours, today as an iris (SVG text), and Mirror's own letters (base64). */
 export interface EyeCard extends Card { skin: Skin; iris: string; /** How far the upper lid hangs, for tired eyes: 0 to 1. */ droop: number; head: string; body: string; /** Who is speaking: Mirror, or its camera check. */ tag: string; /** The language of the title and text, when it isn't English. */ lang?: string; /** This tab closes if a break runs out here. */ closes: boolean }

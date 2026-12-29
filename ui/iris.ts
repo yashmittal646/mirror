@@ -1,4 +1,4 @@
-// The new look's eye for web pages (the Chrome extension): the day drawn as an iris, between two lids.
+// The eye for web pages (the Chrome extension): the day drawn as an iris, between two lids.
 // The phone draws the same eye from the same threads (shared/src/iris.ts, app/src/iris/Eye.tsx).
 import { dayAngle, irisPaths, type Piece, type Strand } from "@mirror/shared";
 

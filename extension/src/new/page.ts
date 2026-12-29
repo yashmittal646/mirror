@@ -1,4 +1,4 @@
-// What the new look's pages in a tab have in common: the small drawings, and the pair of eyes at the top.
+// What the pages in a tab have in common: the small drawings, and the pair of eyes at the top.
 import type { Live } from "@mirror/shared";
 import { pal } from "../../../ui/iris.ts";
 import { onState } from "../dom.ts";

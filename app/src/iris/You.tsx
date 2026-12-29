@@ -5,7 +5,6 @@ import Constants from "expo-constants";
 import { dayKey, nudgeText, shiftDay, VOICES, type Voice } from "@mirror/shared";
 import type { M } from "../state";
 import { appsToday, saveRule } from "../data";
-import { setLook } from "../look";
 import { Native } from "../native";
 import { LimitStepper } from "./Week";
 import { Iris } from "./Eye";
@@ -35,7 +34,7 @@ export function You({ m, dark }: { m: M; dark: boolean }) {
         </View>
         <View>
           <Row title="Permissions" note={missing ? `${missing} ${missing === 1 ? "thing isn't" : "things aren't"} allowed yet` : !titles!.on ? "Without YouTube titles, lectures count as time-wasting" : "Everything it needs is allowed"} onPress={() => setOpen("sees")} />
-          <Row title="Look" note="Night colours, the widget, or the classic look" onPress={() => setOpen("look")} />
+          <Row title="Look" note="Night colours and the widget" onPress={() => setOpen("look")} />
           <Row title="Help" note="How to read the eye, the tour, a test reminder" onPress={() => setOpen("help")} />
           <Row last title="Privacy and your data" note="Who can read what, and deleting it" onPress={() => setOpen("data")} />
         </View>
@@ -76,7 +75,7 @@ export function You({ m, dark }: { m: M; dark: boolean }) {
         <Note>Some of these open Android's own settings. Come back here when you're done.</Note>
       </Sheet>
 
-      <LookSheet m={m} open={open === "look"} onClose={close} skin={skin} />
+      <LookSheet open={open === "look"} onClose={close} skin={skin} />
 
       <Sheet open={open === "help"} onClose={close} title="Help" skin={skinFor("calm", dark)}>
         <View>
@@ -214,7 +213,7 @@ export function TeachSheet({ days, open, onClose, skin }: { days: M["days"]; ope
   );
 }
 
-function LookSheet({ m, open, onClose, skin }: { m: M; open: boolean; onClose: () => void; skin: Skin }) {
+function LookSheet({ open, onClose, skin }: { open: boolean; onClose: () => void; skin: Skin }) {
   const dim = useDim(), [pinned, setPinned] = useState<boolean | null>(null);
   return (
     <Sheet open={open} onClose={onClose} title="Look" skin={skin}>
@@ -225,11 +224,6 @@ function LookSheet({ m, open, onClose, skin }: { m: M; open: boolean; onClose: (
       <Head size={22}>On your home screen</Head>
       <Body>Today's eye as a widget, so you can see how the day is going without opening Mirror.</Body>
       {pinned === false ? <Note>Your home screen app doesn't let Mirror add it. Hold an empty spot on the home screen, tap Widgets, then Mirror.</Note> : <Pill soft title="Add the widget" onPress={() => setPinned(Native.pinWidget())} />}
-      <Rule />
-      <Head size={22}>The classic look</Head>
-      <Body>The way Mirror looked before. Everything works the same, and you can come back from You at any time.</Body>
-      {m.made ? <Note>First write down your recovery words. They are shown only once.</Note> : null}
-      <Pill soft title="Use the classic look" disabled={m.busy || !!m.made} onPress={() => setLook("classic")} />
     </Sheet>
   );
 }

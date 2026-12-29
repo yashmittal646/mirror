@@ -1,5 +1,4 @@
 import { allToday, BREAK_CHOICES, breakUntil, dayKey, dayStart, headline, hourPieces, moodFor, nudgeText, offAll, offState, offWords, PIECE_MIN, plainly, said, VOICES, voiceOf, type Break, type Gap, type Live, type OffNote, type OffSession, type Voice } from "@mirror/shared";
-import { loadLook } from "../look.ts";
 import { REPORT_URL } from "../sync.ts";
 import { bigEye } from "../../../ui/iris.ts";
 import { $, el, onState } from "../dom.ts";
@@ -9,8 +8,6 @@ import { stay, type Runs } from "../runs.ts";
 import { choices, clock, dimNow, dress, hm, icon, setDim } from "./ui.ts";
 import { pageWords, pullWhy, quietWhy, spoken, type Front } from "./words.ts";
 
-// Right after Chrome starts, this popup is the one that opens, whichever look you chose. Nothing below runs then.
-if ((await loadLook()) === "classic") { location.replace("../popup.html"); await new Promise(() => {}); }
 dress();
 // On a small screen Chrome makes this window shorter than it asks for. The eye gives up the room, so every button stays in view.
 const fit = (): void => { if (innerHeight >= 400 && innerHeight < 580) document.documentElement.style.setProperty("--h", `${innerHeight}px`); };
@@ -150,11 +147,10 @@ function talk(voice: Voice): void {
   $("voice-say").lang = voice === "friend" ? "hi-Latn" : "en"; $("voice-say").textContent = `“${plainly(n.title)}. ${plainly(n.text)}”`.replace("?.", "?");
 }
 choices("dim", [["night", "8 pm to 6 am"], ["always", "Always"], ["never", "Never"]] as const, setDim)(dimNow());
-// Chrome reads a bare name from the extension's top folder, where the classic pages are.
+// Chrome reads a bare name from the extension's top folder; the pages are in new/.
 const open = (name: string) => void chrome.tabs.create({ url: chrome.runtime.getURL(`new/${name}`) }).catch(() => {});
 $("share").onclick = () => open("account.html"); $("posture").onclick = $("sit").onclick = () => open("posture.html");
 $("week").onclick = async () => { if (await get("local", "account")) void chrome.tabs.create({ url: REPORT_URL }).catch(() => {}); else open("account.html"); }; $("privacy").onclick = () => open("privacy.html"); $("tour").onclick = () => open("tour.html");
-$("classic").onclick = () => void chrome.storage.local.set({ look: "classic" }).then(() => { location.href = "../popup.html"; });
 $("demo-stop").onclick = () => void send({ cmd: "demo-off" });
 // Reading unknown pages' descriptions needs Chrome's permission for all sites, asked for only when you switch it on.
 const ANY_SITE = { origins: ["https://*/*"] }, describe = $<HTMLInputElement>("describe");

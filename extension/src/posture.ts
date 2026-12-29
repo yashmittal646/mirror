@@ -1,15 +1,13 @@
-import { type FaceState, nearest, reasons, shift, smooth, typical, unsteady, type Point, type Pose, type Strictness } from "@mirror/shared";
+import { type FaceState, nearest, reasons, smooth, typical, unsteady, type Point, type Pose, type Strictness } from "@mirror/shared";
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { explain, look, openCamera, poseModel } from "./camera.ts";
 import { $, onState } from "./dom.ts";
 import { clock, current, load, loadPosture, send } from "./store.ts";
 import { dayKey, type PostureNudge } from "@mirror/shared";
-import { onNewPage } from "./look.ts";
 import { clock as time12 } from "./new/ui.ts";
 
 const video = $<HTMLVideoElement>("v"), canvas = $<HTMLCanvasElement>("dots"), start = $<HTMLButtonElement>("start"), save = $<HTMLButtonElement>("save");
 const strict = $<HTMLSelectElement>("strict");
-const mine = onNewPage();
 let recent: Pose[] = [], close: (() => void) | null = null, model: PoseLandmarker | null = null, timer = 0, base: Pose[] | null = null, saving: Pose[] | null = null;
 
 /** Ears, nose and shoulders as dots and lines, so you can see what Mirror sees. */
@@ -26,8 +24,7 @@ function draw(points: Point[] | null, bad: boolean): void {
 }
 
 /** What's off, in the words of the reminders. */
-const PLAIN: Record<string, string> = mine ? { "head lower": "your head has dropped", "leaning in": "you're leaning in", "head bent down": "your head is bent down", "shoulders hunched": "your shoulders are hunched", tilted: "you're tilted to one side" } : {};
-const pct = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
+const PLAIN: Record<string, string> = { "head lower": "your head has dropped", "leaning in": "you're leaning in", "head bent down": "your head is bent down", "shoulders hunched": "your shoulders are hunched", tilted: "you're tilted to one side" };
 function tick(): void {
   if (!model || !close) return;
   const l = look(model, video), live = $("live");
@@ -39,14 +36,7 @@ function tick(): void {
   live.classList.toggle("bad", why.length > 0);
   // Said again only when it changes: a screen reader would otherwise start over twice a second.
   const say = !now ? (l.seen ? "Can't see both ears. Face the screen." : "Nobody in view.") : !base ? "Ready. Sit well, then set your good posture." : why.length ? `Slouching: ${why.map((w) => PLAIN[w] ?? w).join(", ")}` : "Sitting well";
-  if (mine) { if (live.textContent !== say) live.textContent = say; }
-  else if (!now || !base) live.textContent = say;
-  else {
-    const s = shift(now, near!), d = document.createElement("small");
-    live.textContent = why.length ? `Slouching: ${why.join(", ")}` : "Sitting well";
-    d.textContent = `Head ${s.lower > 0 ? "lower" : "higher"} by ${Math.abs(s.lower).toFixed(2)} ear-widths${s.bend === null ? "" : ` · bent ${s.bend.toFixed(2)}`} · ${pct(s.closer)} closer${s.hunch === null ? " · shoulders out of view" : ` · shoulders ${pct(s.hunch)} hunched`}${s.tilt === null ? "" : ` · ${Math.round(s.tilt)}° tilt`}`;
-    live.append(d);
-  }
+  if (live.textContent !== say) live.textContent = say;
 }
 
 /** The last look at your eyes and face, as sentences. */
@@ -107,20 +97,17 @@ onState(async () => {
   $("stop").hidden = !p.base;
   // Already set up: the live view is for looking, not for setting the posture again (that's a separate link).
   start.textContent = p.base ? "See what the camera sees" : "Turn on the camera";
-  if (mine) { $("strict-box").hidden = !p.base; $("eyes-later").hidden = !!p.base; }
+  $("strict-box").hidden = !p.base; $("eyes-later").hidden = !!p.base;
   if (p.base && !redoing) save.hidden = true;
   $("redo").hidden = $("add").hidden = !p.base || $("cam").hidden || redoing;
   $("eyes").hidden = !p.base;
   blink.checked = !!p.blink;
   expr.checked = !!p.expressions;
-  $("blink-state").textContent = mine && p.face && /blinks a minute/.test(p.blinkNow ?? "") ? eyesSay(p.face, Number.parseInt(p.blinkNow!, 10)) : p.blinkNow ?? "";
+  $("blink-state").textContent = p.face && /blinks a minute/.test(p.blinkNow ?? "") ? eyesSay(p.face, Number.parseInt(p.blinkNow!, 10)) : p.blinkNow ?? "";
   const r = p.last;
-  if (mine) $("state").textContent = p.old ? "Posture is paused. Show Mirror your good posture once more: it measures it differently now."
+  $("state").textContent = p.old ? "Posture is paused. Show Mirror your good posture once more: it measures it differently now."
     : !p.base ? "It's off." : p.desk ? "Mirror for Windows is checking your posture on this computer, in every program, so Chrome leaves it to the app." : p.error ? p.error : !r ? "It's on. The first look comes within a minute."
     : `Last look at ${time12(r.at)}: ${!r.present ? "nobody at the desk" : r.slouching === null ? "couldn't see you clearly" : r.slouching ? "slouching" : "sitting well"}.${p.more?.length ? ` It knows ${p.more.length + 1} of your good postures.` : ""}`;
-  else $("state").textContent = p.old ? "Mirror now measures posture differently. Please set your good posture again."
-    : !p.base ? "Posture is off." : p.desk ? "Mirror on Windows is checking your posture on this computer, in every program, so Chrome leaves it to the app." : p.more?.length && !r ? `Posture is on, with ${p.more.length + 1} good postures saved.` : p.error ? p.error : !r ? "Posture is on. The first check happens within a minute."
-    : `Last check ${new Date(r.at).toLocaleTimeString()}: ${!r.present ? "nobody at the desk" : r.slouching === null ? "couldn't see your face clearly" : r.slouching ? "slouching" : "sitting well"}.`;
 });
 
 // Posture nudges: today's count, and the details of recent ones (kept in this browser only).
@@ -129,12 +116,11 @@ onState(async () => {
   const log = (((await chrome.storage.local.get("postureLog")).postureLog as PostureNudge[] | undefined) ?? []).slice(-10).reverse();
   $("nudged").hidden = !p.base;
   const n = today?.postureNudges ?? 0;
-  $("pn-count").textContent = `${n} posture ${mine ? "reminder" : "nudge"}${n === 1 ? "" : "s"} today.${p.follow && Date.now() <= p.follow.until ? ` Checking again every 30 seconds: slouching seen ${p.follow.hits} of 3 times.` : ""}`;
-  if (mine) $("pn-box").hidden = !log.length;
+  $("pn-count").textContent = `${n} posture reminder${n === 1 ? "" : "s"} today.${p.follow && Date.now() <= p.follow.until ? ` Checking again every 30 seconds: slouching seen ${p.follow.hits} of 3 times.` : ""}`;
+  $("pn-box").hidden = !log.length;
   $("pn-log").replaceChildren(...log.map((x) => {
     const li = document.createElement("li");
-    if (mine) { li.textContent = `${new Date(x.at).toLocaleDateString("en-GB", { weekday: "short" })} ${time12(x.at)}: ${x.why.map((w) => PLAIN[w] ?? w).join(", ") || "slouching"}. Seen ${x.checks} times over ${Math.max(1, Math.round(x.overSec / 60))} minute${Math.round(x.overSec / 60) > 1 ? "s" : ""}, ${x.sure}% sure.`; return li; }
-    li.textContent = `${new Date(x.at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false })}: ${x.why.join(", ") || "slouching"}. Confirmed by ${x.checks} checks over ${Math.round(x.overSec / 6) / 10} min, ${x.sure}% sure.`;
+    li.textContent = `${new Date(x.at).toLocaleDateString("en-GB", { weekday: "short" })} ${time12(x.at)}: ${x.why.map((w) => PLAIN[w] ?? w).join(", ") || "slouching"}. Seen ${x.checks} times over ${Math.max(1, Math.round(x.overSec / 60))} minute${Math.round(x.overSec / 60) > 1 ? "s" : ""}, ${x.sure}% sure.`;
     return li;
   }));
 });

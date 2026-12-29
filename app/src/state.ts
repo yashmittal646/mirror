@@ -27,9 +27,7 @@ const lastCount = (): { kinds: Kinds; pieces: Piece[] } | null => {
 const offline = (e: unknown): void => { if (!(e instanceof CloudError && e.status === 0)) throw e; };
 
 /**
- * Everything the new look knows and can do, in one place: the screens only draw it.
- * The classic look (Main.tsx) keeps its own copy of this logic, so it stays exactly as it was; a fix to how the app
- * behaves goes in both until one look is dropped.
+ * Everything the app knows and can do, in one place: the screens only draw it.
  */
 export function useMirror() {
   const [ready, setReady] = useState(false), [inside, setInside] = useState(false), [setupDone, setSetupDone] = useState(true), [touring, setTouring] = useState(false);

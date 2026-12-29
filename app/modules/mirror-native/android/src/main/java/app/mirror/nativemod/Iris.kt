@@ -9,7 +9,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * The day drawn as an iris, for what Android draws itself: the new look's nudges and the home-screen widget. The same
+ * The day drawn as an iris, for what Android draws itself: the reminders and the home-screen widget. The same
  * threads as shared/src/iris.ts and the same ten-minute pieces as dayPieces in shared/src/phone.ts, checked against
  * shared/iris-vectors.json. No Android classes here, so it is tested in plain JVM tests.
  */
@@ -156,7 +156,7 @@ internal fun headline(waste: Double, study: Double, limit: Double, hour: Int): S
   }
 }
 
-/** The new look's words for sentences both looks share: the same list as PLAIN in shared/src/iris.ts. */
+/** The phone's and Chrome's words for sentences shared with the Windows app: the same list as PLAIN in shared/src/iris.ts. */
 private val PLAIN = listOf(
   "^(?:Taking a break|Doom-scrolling)\\?$" to "Still scrolling?",
   "^You've been scrolling for a while\\.(?: Taking a break\\?)?$" to "You've been on this for a while. Close it here, or take a break on purpose.",
@@ -192,11 +192,11 @@ private val PLAIN = listOf(
   "\\b1 min\\b" to "1 minute",
   "\\b(\\d+) min\\b" to "$1 minutes",
 ).map { (from, to) -> Regex(from) to to }
-/** Buttons the new look names more plainly (BUTTONS in shared/src/iris.ts). */
+/** Buttons the phone and Chrome name more plainly (BUTTONS in shared/src/iris.ts). */
 private val BUTTONS = mapOf("This is study" to "I'm studying", "Not for an hour" to "Mute for an hour")
 internal fun buttonName(label: String): String = BUTTONS[label] ?: label
 internal fun plainly(text: String): String = said(PLAIN.fold(text) { t, (from, to) -> from.replace(t, to) })
 
-/** "23:05" inside a sentence as the new look writes it: 11:05 pm (`said` in shared/src/iris.ts). */
+/** "23:05" inside a sentence as the phone and Chrome write it: 11:05 pm (`said` in shared/src/iris.ts). */
 internal fun said(text: String): String = Regex("\\b([01]\\d|2[0-3]):([0-5]\\d)\\b(?![ \u00a0]?[ap]m\\b)").replace(text) { m -> val h = m.groupValues[1].toInt(); val min = m.groupValues[2]; "${if (h % 12 == 0) 12 else h % 12}${if (min == "00") "" else ":$min"} ${if (h < 12) "am" else "pm"}" }
   .replace(Regex("(\\d) ([ap]m)\\b"), "$1\u00a0$2")

@@ -218,6 +218,10 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
   a scrolling nudge, "minutes in a row" are one stay in one app (extension/src/runs.ts, Kotlin Sort.stay), starting the study timer again within
   10 minutes keeps the round before (offBank, OffStudy.credit), a day counted on the phone replaces its downloaded copy (ownDays), no study or no
   time-wasters on a phone day is 0. Phone 0.3.0 (code 20), extension 0.4.0; not released yet.
+- 2026-12-29, user's request ("remove the old design from the app and extension"): the classic look and its switch are gone from the phone and Chrome
+  (code, fonts, pages, card, widget); Iris is the only look there. The tag `classic-look` still has the old one. Windows and the website keep
+  theirs, so plainly(), buttonName() and the `eye` words stay: shared sentences are written in Windows' words. If a card's eye can't be drawn,
+  the phone sends a notification. app/prepare.mjs deletes the old JS bundle, because Gradle misses changes in shared/.
 - 2026-12-29, study timer reworked on the phone and in Chrome (shared offDue, offOpen, keepNotes; Kotlin OffStudy.kt): minutes count the moment it
   stops and are corrected for 24 h when another device's pause or stop arrives late; a phone that slept or a shut lid no longer turns the whole
   stretch into a pause (`looked`); "Still studying?" is also asked late, up to 3 hours after it stopped, and after that starts a new round; a break

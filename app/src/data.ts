@@ -361,9 +361,8 @@ export async function watch(): Promise<boolean> {
 export async function wipe(): Promise<void> {
   await Native.stopWatch(true);
   await clearAccount();
-  // The look you chose isn't data about you: it stays, or the classic look would turn into the new one. So does this phone's
-  // random id: with a new one, the days counted again after signing in would stand next to the old ones and count twice.
-  const kept = (["look", "dim", "deviceId"] as const).map((k) => [k, Storage.getItemSync(k)] as const);
+  // Night colours aren't data about you: they stay. So does this phone's random id: with a new one, the days counted again after signing in would stand next to the old ones and count twice.
+  const kept = (["dim", "deviceId"] as const).map((k) => [k, Storage.getItemSync(k)] as const);
   await Storage.clearAsync();
-  for (const [k, v] of kept) if (v) { Storage.setItemSync(k, v); if (k === "look") Native.setLook(v); else if (k === "dim") Native.setDim(v); }
+  for (const [k, v] of kept) if (v) { Storage.setItemSync(k, v); if (k === "dim") Native.setDim(v); }
 }

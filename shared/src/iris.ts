@@ -23,7 +23,7 @@ export const said = (text: string): string => text.replace(/\b([01]\d|2[0-3]):([
   .replace(/(\d) ([ap]m)\b/g, "$1\u00a0$2");
 
 /**
- * Cards, notes and findings are written once for both looks. These are the new look's words for them: what readers stumbled
+ * Cards, notes and findings are written once, for the Windows app too. These are the phone's and Chrome's words for them: what readers stumbled
  * over ("nudge", "1 h 05 min", why an app is shut, whether a limit locks anything). Kotlin: Iris.kt, held to iris-vectors.json.
  */
 const PLAIN: [RegExp, string][] = [
@@ -61,11 +61,11 @@ const PLAIN: [RegExp, string][] = [
   [/\b1 min\b/g, "1 minute"],
   [/\b(\d+) min\b/g, "$1 minutes"],
 ];
-/** Buttons the new look names more plainly: "This is study" didn't say that it's only about now. */
+/** Buttons the phone and Chrome name more plainly: "This is study" didn't say that it's only about now. */
 const BUTTONS: Record<string, string> = { "This is study": "I'm studying", "Not for an hour": "Mute for an hour" };
 export const buttonName = (label: string): string => BUTTONS[label] ?? label;
 export const plainly = (text: string): string => said(PLAIN.reduce((t, [from, to]) => t.replace(from, to), text));
-/** A pattern from the report (insights.ts) in the new look's words: an hour or more in hours, and a share of desk time as minutes in an hour. */
+/** A pattern from the report (insights.ts) in the phone's and Chrome's words: an hour or more in hours, and a share of desk time as minutes in an hour. */
 export const pattern = (text: string): string => plainly(text)
   .replace(/the share of your desk time spent slouching was about (\d+) percentage points (lower|higher)/, (_, p: string, way: string) => { const m = Math.max(1, Math.round(Number(p) * 0.6)); return `you slouched about ${m} minute${m === 1 ? "" : "s"} ${way === "higher" ? "more" : "less"} in every hour at the desk`; })
   .replace(/\b(\d+) minutes\b/g, (t, m: string) => { const min = Number(m); return min < 60 ? t : min % 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min / 60}h`; });

@@ -8,9 +8,9 @@ await privacyGate();
 const c = await config();
 await rm(here("dist"), { recursive: true, force: true });
 await build({
-  entryPoints: ["background", "popup", "share", "privacy", "account", "posture", "offscreen", "tour", "new/popup", "new/dark", "new/page", "new/tour"].map((n) => here(`src/${n}.ts`)),
+  entryPoints: ["background", "share", "privacy", "account", "posture", "offscreen", "new/popup", "new/dark", "new/page", "new/tour"].map((n) => here(`src/${n}.ts`)),
   outdir: here("dist"), outbase: here("src"), bundle: true, format: "esm", target: "chrome120", legalComments: "none", define: c.define,
-  // The new look's nudge carries its own letters into the page (src/new/nudge.ts).
+  // A reminder carries its own letters into the page (src/new/nudge.ts).
   loader: { ".woff2": "base64" },
 });
 await cp(here("static"), here("dist"), { recursive: true });

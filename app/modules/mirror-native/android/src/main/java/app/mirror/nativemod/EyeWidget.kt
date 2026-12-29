@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The new look's home-screen widget: today's eye, with the time that's left in its middle, as on the app's Today. Drawn whole as
+ * The home-screen widget: today's eye, with the time that's left in its middle, as on the app's Today. Drawn whole as
  * one picture, because a widget can't use Mirror's own letters. Wide ones add the day's two totals in the white of the eye.
  */
 internal object EyeWidget {

@@ -96,9 +96,7 @@ interface Native {
   /** How nudges speak: plain, blunt or friend. */
   voice(): string;
   setVoice(voice: string): void;
-  setBlunt(on: boolean): void;
-  /** Which look the nudge cards and the widget wear: "new" or "classic" (look.ts), and when the new one goes dark: "night", "always" or "never". */
-  setLook(look: string): void;
+  /** When the reminders and the widget go dark: "night", "always" or "never". */
   setDim(dim: string): void;
   /** Android asks whether to put Mirror's widget on the home screen. False if this launcher can't. */
   pinWidget(): boolean;

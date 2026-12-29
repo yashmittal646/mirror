@@ -266,8 +266,8 @@ object OffStudy {
   private fun tell(c: Context, title: String, text: String) {
     val i = c.packageManager.getLaunchIntentForPackage(c.packageName)
     val open = android.app.PendingIntent.getActivity(c, 7, i, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-    val words = worded(c, text)
-    c.getSystemService(NotificationManager::class.java).notify(7307, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(worded(c, title)).setContentText(words)
+    val words = plainly(text)
+    c.getSystemService(NotificationManager::class.java).notify(7307, Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye).setContentTitle(plainly(title)).setContentText(words)
       .setStyle(Notification.BigTextStyle().bigText(words)).setContentIntent(open).setAutoCancel(true).build())
   }
 }

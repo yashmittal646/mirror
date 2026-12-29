@@ -1,11 +1,10 @@
-// The new look's reminder: what the background knows and the page may not ask for. It goes into the card ready made.
+// A reminder: what the background knows and the page may not ask for. It goes into the card ready made.
 import { allToday, buttonName, dayKey, dayStart, hourPieces, NUDGE_LINES, PIECE_MIN, plainly, skinFor, spec, type Live, type Mood } from "@mirror/shared";
 import { irisMarkup, pupilOf } from "../../../ui/iris.ts";
-import type { Card } from "../overlay.ts";
 import { clock, current, load } from "../store.ts";
 import body from "./body.woff2";
 import head from "./head.woff2";
-import type { EyeCard } from "./overlay.ts";
+import type { Card, EyeCard } from "./overlay.ts";
 import { isDark } from "./words.ts";
 
 /** Scrolling and the rest wear the day's own colour: butter, or tomato once you're over the limit. */

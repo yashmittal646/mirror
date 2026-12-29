@@ -1,5 +1,7 @@
 # Iris: the redesign of the phone app and the Chrome extension
 
+> 2026-12-29: the user kept this design and had the classic look removed from the phone and Chrome (last seen at the tag `classic-look`). What is said below about switching between looks no longer applies.
+
 **Why:** the user felt the screens were neither appealing nor easy to understand for a new person, and asked for something
 "beautiful and astonishing", with the old version kept so they can go back.
 

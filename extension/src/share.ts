@@ -1,6 +1,5 @@
 import QRCode from "qrcode";
 import { dayKey, encodePacket, type DevicePacket } from "@mirror/shared";
-import { onNewPage } from "./look.ts";
 import { $, el } from "./dom.ts";
 import { clock, current, load } from "./store.ts";
 import { hm } from "./new/ui.ts";
@@ -27,16 +26,14 @@ function drawQr(text: string): SVGSVGElement {
 const s = await load(), t = current(s), today = dayKey(clock(s));
 const dates = [...new Set([today, ...Object.keys(t.days).sort().reverse()])].slice(0, 14);
 const pick = $<HTMLSelectElement>("date");
-const mine = onNewPage(), named = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-for (const d of dates) pick.append(new Option(mine ? (d === today ? "Today" : named(d)) : d === today ? `Today (${d})` : d, d));
+const named = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+for (const d of dates) pick.append(new Option(d === today ? "Today" : named(d), d));
 let packet: DevicePacket;
 function show(): void {
   packet = toPacket(pick.value, t.days[pick.value] ?? newDay(), !!s.demo, Date.now());
   $("qr").replaceChildren(drawQr(encodePacket(packet)));
   $("banner").hidden = !packet.demo;
-  const rows: [string, string][] = mine
-    ? [["Time in Chrome", hm(packet.screenMin)], ["Studied", hm(packet.studyMin ?? 0)], ["On time-wasters", hm(packet.wasteMin ?? 0)], ["Long scrolling", hm(packet.doomMin)], ["After 11 pm", hm(packet.lateNightMin)], ["Changes of tab", String(packet.switches)]]
-    : [["Screen time", `${packet.screenMin} min`], ["Doom-scrolling", `${packet.doomMin} min`], ["Late night", `${packet.lateNightMin} min`], ["Tab switches", String(packet.switches)]];
+  const rows: [string, string][] = [["Time in Chrome", hm(packet.screenMin)], ["Studied", hm(packet.studyMin ?? 0)], ["On time-wasters", hm(packet.wasteMin ?? 0)], ["Long scrolling", hm(packet.doomMin)], ["After 11 pm", hm(packet.lateNightMin)], ["Changes of tab", String(packet.switches)]];
   $("summary").replaceChildren(...rows.flatMap(([k, v]) => [el("dt", k), el("dd", v)]));
   $("raw").textContent = JSON.stringify(packet, null, 2);
 }

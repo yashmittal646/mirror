@@ -1,4 +1,4 @@
-// Small pieces the new look's pages share.
+// Small pieces the pages share.
 import { tuft } from "@mirror/shared";
 import { isDark } from "./words.ts";
 

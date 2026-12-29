@@ -1,14 +1,8 @@
 import { getVault, setUpVault, signIn, signOut, signUp, unlock, type Session, type Vault } from "@mirror/shared";
-import { eye, setEye, watch } from "../../ui/eye.ts";
 import { $, onState } from "./dom.ts";
-import { onNewPage } from "./look.ts";
 import { clock } from "./new/ui.ts";
 import { send } from "./store.ts";
 import { CONFIG, loadAccount, REPORT_URL } from "./sync.ts";
-
-const eyes = [eye({ lid: "#f0a93c" }), eye({ lid: "#f0a93c" })];
-$("pair").append(...eyes);
-watch(eyes);
 
 let session: Session | null = null, vault: Vault | null = null, newKey = "";
 const views = ["off", "login", "unlock", "words", "linked"] as const;
@@ -64,11 +58,10 @@ $("out").onclick = () => void attempt(async () => {
 
 onState(async () => {
   const a = await loadAccount();
-  eyes.forEach((e, i) => setEye(e, a ? 0 : i ? 0.5 : 1));
   if (!a) { if ($("linked").hidden === false || !views.some((v) => !$(v).hidden)) show(CONFIG.url ? "login" : "off"); return; }
   show("linked");
   $("who").textContent = a.session.email;
-  $("when").textContent = onNewPage() ? (a.lastSync ? `Synced at ${clock(a.lastSync)}. It happens by itself` : "Not synced yet. It happens by itself") : `${a.lastSync ? `Last synced ${new Date(a.lastSync).toLocaleTimeString()}` : "Not synced yet"}. Syncs by itself every 5 minutes and when you step away.`;
+  $("when").textContent = a.lastSync ? `Synced at ${clock(a.lastSync)}. It happens by itself` : "Not synced yet. It happens by itself";
   $("problem").textContent = a.error;
   $("report").hidden = !REPORT_URL;
 });

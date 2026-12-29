@@ -58,17 +58,16 @@ class WatchService : Service() {
       c.getSystemService(NotificationManager::class.java).cancel(NUDGE)
     }
 
-    /** Their names are in Android's own notification settings, so they follow the look too. */
+    /** Their names are in Android's own notification settings. */
     private fun channels(c: Context) = c.getSystemService(NotificationManager::class.java).apply {
-      val old = classic(c)
-      createNotificationChannel(NotificationChannel("watch", if (old) "Watching" else "Mirror is on", NotificationManager.IMPORTANCE_LOW))
-      createNotificationChannel(NotificationChannel("nudge", if (old) "Nudges" else "Reminders", NotificationManager.IMPORTANCE_HIGH))
-      createNotificationChannel(NotificationChannel("praise", if (old) "Praise and weekly summary" else "Good news and your week", NotificationManager.IMPORTANCE_DEFAULT))
+      createNotificationChannel(NotificationChannel("watch", "Mirror is on", NotificationManager.IMPORTANCE_LOW))
+      createNotificationChannel(NotificationChannel("nudge", "Reminders", NotificationManager.IMPORTANCE_HIGH))
+      createNotificationChannel(NotificationChannel("praise", "Good news and your week", NotificationManager.IMPORTANCE_DEFAULT))
     }
-    /** A notification in the words of the look you chose, opened out so nothing is cut off. */
+    /** A notification in Mirror's plain words, opened out so nothing is cut off. */
     private fun notice(c: Context, id: Int, title: String, text: String, channel: String = "nudge", tap: PendingIntent = open(c)) {
-      val words = worded(c, text)
-      channels(c).notify(id, Notification.Builder(c, channel).setSmallIcon(R.drawable.mirror_eye).setContentTitle(worded(c, title)).setContentText(words)
+      val words = plainly(text)
+      channels(c).notify(id, Notification.Builder(c, channel).setSmallIcon(R.drawable.mirror_eye).setContentTitle(plainly(title)).setContentText(words)
         .setStyle(Notification.BigTextStyle().bigText(words)).setContentIntent(tap).setAutoCancel(true).build())
     }
     private fun open(c: Context): PendingIntent =
@@ -104,7 +103,7 @@ class WatchService : Service() {
           studyMin = if (study) maxOf(1, ((studyAt - p.getLong("studyStart", studyAt)) / 60_000).toInt()) else null,
           studyAgoMin = if (study) ((now - studyAt) / 60_000).toInt() else null,
           limit = facts.optInt("goal").takeIf { it > 0 }, usedToday = allWaste, // live total on all devices, not the snapshot from the last app open
-          sleepMin = facts.optInt("sleepMin").takeIf { it > 0 && facts.optString("day") == today }, elsewhere = elsewhere, nudgesToday = log?.getInt(0) ?: 0, voice = voice(c), stats = stats, eye = !classic(c),
+          sleepMin = facts.optInt("sleepMin").takeIf { it > 0 && facts.optString("day") == today }, elsewhere = elsewhere, nudgesToday = log?.getInt(0) ?: 0, voice = voice(c), stats = stats, eye = true,
         ))
       }
     } catch (e: Exception) { Log.w("Mirror", "Nudge words failed", e); null }
@@ -252,10 +251,9 @@ class WatchService : Service() {
       if (!test) logNudge(c, back = false)
       if (!test && line != null) noteLine(c, line, worked = false)
       if (Card.show(c, title, text, back, backName, test, study = here?.let { { markStudy(c, it) } }, breakMax = offer(c), breakNow = if (!test && streaming(c)) Breaks.now(c) else 0, onBreak = { if (!test) Breaks.start(c, it) }, hooked = hooked) { if (!test) setIntent(c, streaming(c)) }) return
-      val old = classic(c)
-      val words = if (old) "$title $text" else plainly(text)
+      val words = plainly(text)
       val b = Notification.Builder(c, "nudge").setSmallIcon(R.drawable.mirror_eye)
-        .setContentTitle(if (!old) plainly(title) + (if (test) " (test)" else "") else if (test) "Mirror (test)" else "Mirror")
+        .setContentTitle(plainly(title) + (if (test) " (test)" else ""))
         .setContentText(words).setStyle(Notification.BigTextStyle().bigText(words))
         .setContentIntent(open(c)).setAutoCancel(true)
       if (!test) {
@@ -264,7 +262,7 @@ class WatchService : Service() {
         pauseMin(c).let { if (it > 0) b.addAction(Notification.Action.Builder(null, "I'm on a break ($it min)", on).build()) }
         if (here != null) {
           val st = PendingIntent.getService(c, 2, Intent(c, WatchService::class.java).setAction(STUDY).putExtra("pkg", here), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-          b.addAction(Notification.Action.Builder(null, if (old) "This is study" else buttonName("This is study"), st).build())
+          b.addAction(Notification.Action.Builder(null, buttonName("This is study"), st).build())
         }
       }
       channels(c).notify(NUDGE, b.build())
@@ -328,20 +326,18 @@ class WatchService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     channels(this)
-    val old = classic(this)
     // The text says what is true: camera checks only run when Android let the camera type start.
-    fun note(text: String, plain: String) = Notification.Builder(this, "watch").setSmallIcon(R.drawable.mirror_eye)
-      .setContentTitle(if (old) "Mirror is watching the scroll" else "Mirror is on").setContentText(if (old) text else plain).setContentIntent(open(this)).setOngoing(true).build()
+    fun note(text: String) = Notification.Builder(this, "watch").setSmallIcon(R.drawable.mirror_eye)
+      .setContentTitle("Mirror is on").setContentText(text).setContentIntent(open(this)).setOngoing(true).build()
     // The camera type is only allowed when started while Mirror is on screen (Android's rule); otherwise it waits
     // until the next time you open Mirror, and camera checks pause until then.
     val withCamera = cameraEvery(this) > 0 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
     val every = cameraEvery(this)
-    val on = if (withCamera) note("Camera checks every $every min while the screen is on. Nothing is recorded.", "${if (every == 1) "Once a minute" else "Every $every minutes"} the camera checks how you sit, and now and then your eyes. No pictures are kept.")
-      else note("Nudge checks stay on this phone.", "Counting today's screen time.")
+    val on = if (withCamera) note("${if (every == 1) "Once a minute" else "Every $every minutes"} the camera checks how you sit, and now and then your eyes. No pictures are kept.")
+      else note("Counting today's screen time.")
     // Location follows the same rule as the camera.
     val withRoad = Road.on(this) && Road.allowed(this)
-    val waiting = note("${if (withCamera && withRoad) "Camera and road" else if (withRoad) "Road" else "Camera"} checks wait until you open Mirror. Nothing is recorded.",
-      "${if (withCamera && withRoad) "Posture checks and road warnings" else if (withRoad) "Road warnings" else "Posture checks"} start again when you open Mirror.")
+    val waiting = note("${if (withCamera && withRoad) "Posture checks and road warnings" else if (withRoad) "Road warnings" else "Posture checks"} start again when you open Mirror.")
     val extra = (if (withCamera && Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0) or (if (withRoad && Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
     cameraReady = false
     if (Build.VERSION.SDK_INT >= 34) {
