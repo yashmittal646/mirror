@@ -1,89 +1,101 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' mirror:; connect-src mirror:; style-src 'self'; font-src 'self'; img-src 'self'">
-<title>Mirror</title><link rel="stylesheet" href="eye.css"><link rel="stylesheet" href="desktop.css"><link rel="stylesheet" href="tour.css"></head>
-<body class="app">
-<nav class="side" aria-label="Mirror">
-  <b class="brand">Mirror</b>
-  <a href="#today" class="on">Today</a><a href="#week">This week</a><a href="#devices">Your devices</a><a href="#teach">Teach Mirror</a><a href="#nudges">Nudges</a><a href="#posture">Posture</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
+<title>Mirror</title><link rel="stylesheet" href="eye.css"><link rel="stylesheet" href="iris.css"><link rel="stylesheet" href="desktop.css"><script src="dark.js"></script></head>
+<body class="app" data-mood="plain">
+<nav class="side" id="side" aria-label="Mirror">
+  <span class="mark" aria-hidden="true">Mirror</span>
+  <a href="#today">Today</a><a href="#week">Your week</a><a href="#posture">How you sit</a><a href="#teach">Study or time-waster?</a><a href="#nudges">Reminders</a><a href="#account">Account and devices</a><a href="#privacy">Privacy</a>
   <span class="grow"></span>
-  <button id="mini">Show small window</button>
+  <button id="mini" class="soft">Small window</button>
 </nav>
-<main class="pages">
-  <section id="today" class="page-sec hero">
-    <div id="setup" class="setup" hidden><h2>Welcome to Mirror</h2><p>Three quick choices, then Mirror runs quietly in the corner.</p>
-      <label class="row"><span><b>Start with Windows</b><small>So it's always counting, without you opening it</small></span><input id="s-login" type="checkbox"></label>
-      <label class="row"><span><b>I use the Mirror Chrome extension</b><small>Then Chrome is left to the extension, so nothing counts twice</small></span><input id="s-chrome" type="checkbox"></label>
-      <p class="row-text"><b>Sign in</b> to see this computer with your phone and laptop in one report. <a href="#account">Sign in on the Account page</a>, or later.</p>
-      <button id="setup-done" class="main">Done</button></div>
-    <div class="hero-top"><div id="eye"></div><div><span id="score">0</span><p class="unit">min on time-wasters today</p><p id="limit-line"></p><p id="doing"></p><p id="paused" hidden>Nudges paused</p></div></div>
-    <div id="rest"><p id="rest-q"></p><div class="choices"><button data-min="30">30 min</button><button data-min="60">1 hour</button><button data-min="90">1.5 hours</button><button data-min="120">2 hours</button><button data-min="0" hidden>End break</button></div></div>
-    <div class="stats big"><div><b id="study">0</b><span id="study-note">min studying</span></div><div><b id="screen">0</b>screen min</div><div><b id="doom">0</b>doom-scrolling min</div><div><b id="live-score">0</b>score right now</div></div>
-    <div class="panel off" id="off"><div class="panel-head"><h2>Studying off-screen</h2><p id="off-state" class="note" role="status"></p></div>
-      <div class="off-now"><b id="off-min" class="bignum" hidden>0</b><button id="off-go" class="main">Start the timer</button></div>
-      <p class="note">For books, notes or a class. It pauses by itself when a time-waster or another app is in front on any of your devices, and what's left counts as study.</p>
-      <details><summary>Add off-screen study afterwards</summary>
-        <div class="row"><select id="off-day" aria-label="Which day"><option value="today">Today</option><option value="yesterday">Yesterday</option></select><button id="off-down" aria-label="15 minutes less">−15</button><b id="off-amount">30 min</b><button id="off-up" aria-label="15 minutes more">+15</button><button id="off-add">Add</button></div>
-        <p id="off-added" class="note"></p></details></div>
-    <div class="panel"><div class="panel-head"><h2>Your day</h2><p class="legend"><span><i class="s"></i>Study</span><span><i class="w"></i>Time-wasters</span></p></div>
-      <div id="band" class="chart" role="img"></div>
-      <div class="ticks"><span>04:00</span><span>10:00</span><span>16:00</span><span>22:00</span><span>04:00</span></div>
-      <p id="band-note" class="note"></p></div>
-    <div class="two-up">
-      <div class="panel"><h3>Top time-wasters today</h3><ol id="top3" class="top3"></ol></div>
-      <div class="panel"><h3>Nudges today</h3><p class="bignum" id="n-shown">0</p><p id="n-note"></p></div>
+<main class="pages" id="pages">
+  <section id="today" class="page-sec">
+    <div id="setup" class="setup" hidden><h2>Two quick choices</h2>
+      <label class="row"><span><b>Start with Windows</b><span class="note">So it counts every day without you opening it</span></span><input id="s-login" class="eye" type="checkbox" role="switch"></label>
+      <label class="row"><span><b>Mirror is in my Chrome too</b><span class="note">Then Chrome is left to it, so nothing counts twice</span></span><input id="s-chrome" class="eye" type="checkbox" role="switch"></label>
+      <div class="actions"><button id="setup-done">Done</button><a href="#account" class="link">Connect your phone</a></div></div>
+    <div class="say"><h1 id="word">&nbsp;</h1><p id="doing"></p></div>
+    <div id="eye" role="img" aria-label="Your day"></div>
+    <div class="under">
+      <div class="totals"><div class="total"><span class="tuft" data-tuft="waste"></span><span><span class="num" id="wasted"></span><span class="note">on time-wasters</span></span></div><div class="total"><span class="tuft" data-tuft="study"></span><span><span class="num" id="studied"></span><span class="note">studied</span></span></div></div>
+      <p class="note" id="where"></p>
+      <div class="actions"><button id="rest" aria-expanded="false" aria-controls="times-box">Take a break</button><button id="off-go" class="soft">Start the study timer</button></div>
+      <div id="times-box" hidden><p>Use anything you like. Time-wasters don't count, and no reminders come. Games still ask how long you'll play.</p><div class="pick" id="times" role="group" aria-label="How long a break"></div><p class="note" id="break-had"></p></div>
+    </div>
+    <div class="blocks">
+      <section><h2>Your day</h2>
+        <table class="glass sums"><thead><tr><td></td><th scope="col">time-wasters</th><th scope="col">studied</th></tr></thead><tbody id="sums"></tbody></table>
+        <div class="glass"><div id="band" class="chart" role="img"></div><div class="ticks" aria-hidden="true"><span>4 am</span><span>10 am</span><span>4 pm</span><span>10 pm</span><span>4 am</span></div>
+          <div class="keys"><span><i data-tuft="waste" data-small></i>time-wasters</span><span><i data-tuft="study" data-small></i>study</span></div></div>
+        <p id="band-note" class="note"></p></section>
+      <section id="top-box"><h2>Where it went</h2><div id="top3" class="list"></div></section>
+      <section><h2>Studying from books?</h2>
+        <p id="off-state" role="status"></p>
+        <p class="note">Start the study timer above and look away from the screen: the time counts as study. It pauses by itself while you use an app, on any of your devices.</p>
+        <details><summary>Forgot to start it?</summary><div class="forgot"><div class="pick" id="off-day" role="radiogroup" aria-label="Which day"></div><div class="pick" id="off-amount" role="radiogroup" aria-label="How long"></div><button id="off-add" class="soft"></button><p id="off-added" class="note" role="status"></p></div></details></section>
+      <section><h2>More about today</h2><div class="list">
+        <div class="row"><span><b>Time at this computer</b><span class="note">All apps together</span></span><span class="num" id="screen"></span></div>
+        <div class="row"><span><b>Long scrolling</b><span class="note">On feeds and videos: the time after the first 20 to 30 minutes in a row, sooner late at night</span></span><span class="num" id="doom"></span></div>
+        <div class="row"><span><b>Reminders</b><span class="note" id="n-note"></span></span><span class="num" id="n-shown"></span></div>
+        <div class="row"><span><b>How hard the screen holds you</b><span class="note">Right now, from 0 to 100. A reminder comes from 60</span></span><span class="num" id="live-score"></span></div></div>
+        <p class="note">Your day starts fresh at 4 am.</p></section>
     </div>
   </section>
 
-  <section id="week" class="page-sec butter"><h2>This week</h2><p id="week-sub" class="note"></p>
-    <div class="stats big" id="week-tiles"></div>
-    <div class="panel"><div class="panel-head"><h3>Day by day</h3><p class="legend"><span><i class="s"></i>Study</span><span><i class="w"></i>Time-wasters</span></p></div>
-      <div id="week-bars" class="chart week" role="img"></div><div id="week-names" class="days"></div></div>
-    <ul id="week-facts" class="facts"></ul><p id="week-days"></p></section>
+  <section id="week" class="page-sec"><div><h1 id="week-word">Your first day</h1><p id="week-sub"></p></div>
+    <div class="glass" id="week-box"><div class="keys"><span><i data-tuft="waste" data-small></i>on time-wasters</span><span><i class="limit-line"></i><span id="week-limit"></span></span></div><div id="stalks" class="stalks"></div><div id="day-one" class="day-one" aria-live="polite"></div></div>
+    <div id="week-facts" class="list"></div><p class="note" id="week-who"></p></section>
 
-  <section id="devices" class="page-sec white"><h2>Your devices, right now</h2>
-    <ul id="others" class="list"></ul>
-    <p class="note">Each device you sign in shares what it's doing, encrypted, so the others can react: a lecture on the laptop then Instagram on the phone gets a nudge that says so.</p></section>
+  <section id="posture" class="page-sec"><div><h1>How you're sitting</h1><p id="p-state" role="status"></p></div>
+    <p>Show Mirror how you sit well, once. After that it looks for about six seconds every minute, in any app, and tells you when your head has dropped, you're leaning in, or your shoulders have hunched. Your camera light comes on each time. No picture is saved or sent.</p>
+    <p id="p-error" class="error" role="alert"></p>
+    <div id="p-cam" hidden><div class="frame"><video id="p-v" muted playsinline></video><canvas id="p-dots"></canvas></div></div>
+    <p id="p-live" class="live" aria-live="polite"></p>
+    <p id="p-how" hidden>Back against the chair, shoulders loose, head straight above them. Then press the button and hold still for six seconds.</p>
+    <div class="actions"><button id="p-start">Turn on the camera</button><button id="p-save" hidden>This is my good posture</button><button id="p-add" class="soft" hidden>Add another good posture</button><button id="p-close" class="soft" hidden>Turn the camera off</button><button id="p-off" class="soft" hidden>Stop posture checks</button></div>
+    <section id="p-today-box" hidden><h2>Slouching today</h2>
+      <div class="glass"><div id="p-hours" class="chart short" role="img"></div><div class="ticks" aria-hidden="true"><span>4 am</span><span>10 am</span><span>4 pm</span><span>10 pm</span><span>4 am</span></div><p>How much of each hour's checks found you slouching</p></div>
+      <p id="p-today" class="note"></p></section>
+    <section id="p-log-box" hidden><h2>Posture reminders</h2><p id="p-count"></p><p class="note">When Mirror sees you slouch it looks again every 30 seconds, and speaks up only once it has seen it three times.</p><details id="p-more"><summary>The last few, with the details</summary><ul id="p-log" class="pn-log"></ul></details></section>
+    <p class="note">The checks run on this computer. If Mirror is in your Chrome too and signed in, it leaves posture to this app. This isn't medical advice.</p></section>
 
-  <section id="teach" class="page-sec white"><h2>Teach Mirror</h2>
-    <p class="note">Programs you used today. If Mirror has one wrong, tell it what it is. Mark a program as a game and Mirror asks how long you want to play instead of nudging. Your choices stay on this computer.</p>
-    <ul id="programs" class="programs"></ul></section>
+  <section id="teach" class="page-sec"><div><h1>Study or time-waster?</h1><p>The apps you used today. If Mirror has one wrong, say what it is for you.</p></div>
+    <div id="programs" class="list"></div>
+    <p class="note">For a game, Mirror asks how long you want to play. Your choices stay on this computer. Browsers are sorted page by page.</p></section>
 
-  <section id="nudges" class="page-sec pink"><h2>Nudges</h2>
-    <div class="row"><span><b>Daily limit on time-wasters</b><small>Used by nudges ("8 minutes left today")</small></span><button id="limit-down">−15</button><b id="limit">60 min</b><button id="limit-up">+15</button></div>
-    <label class="row"><span><b>Nudge voice</b><small>How nudges speak to you</small></span><select id="voice"><option value="plain">Plain</option><option value="blunt">Tough love</option><option value="friend">Friend (Hinglish)</option></select></label>
-    <label class="row"><span><b>When the camera sees you studying off-screen</b><small>At the desk, not using the laptop or your phone. Needs posture checks on. Mirror can't see devices it isn't on.</small></span><select id="offcam"><option value="ask">Ask me</option><option value="start">Start the timer for me</option><option value="off">Off</option></select></label>
-    <label class="row"><span><b>Switch alerts</b><small>A word 25 seconds after you open a time-waster</small></span><input id="alerts" type="checkbox"></label>
-    <label class="row"><span><b>Close the app when a break ends</b><small>Locked for 25 minutes; turn off if you need it</small></span><input id="lockAfterBreak" type="checkbox"></label>
-    <label class="row"><span><b>Chrome has the Mirror extension</b><small>Leave Chrome to the extension, so nothing counts twice</small></span><input id="chrome" type="checkbox"></label>
-    <label class="row"><span><b>Start with Windows</b><small>Mirror starts quietly in the corner when you sign in</small></span><input id="login" type="checkbox"></label>
-    <label class="row"><span><b>Small window when closed</b><small>Show the corner window while this one is closed</small></span><input id="mini-on" type="checkbox"></label>
-    <div class="row two"><button id="pause">Pause nudges for 20 minutes</button><button id="test">Try a nudge</button></div></section>
+  <section id="nudges" class="page-sec"><div><h1>Reminders</h1></div>
+    <section><h2>Your daily limit</h2><p>How much time a day on feeds, short videos and games is fine for you<span class="linked">, on all your devices together</span>? Mirror tells you once when you reach it. Nothing is locked.<span class="linked"> If you change it here, change it on your phone as well.</span></p>
+      <div class="step limit"><button class="round" id="limit-down" aria-label="15 minutes less"></button><span class="num" id="limit" role="status"></span><button class="round" id="limit-up" aria-label="15 minutes more"></button></div></section>
+    <section><h2>When they come</h2><div class="list">
+      <label class="row"><span><b>Also when I open a time-waster</b><span class="note">About 25 seconds after you open one, not only when it goes on for long. At most 3 an hour</span></span><input id="alerts" class="eye" type="checkbox" role="switch"></label>
+      <label class="row"><span><b>Close the app when a break ends</b><span class="note">If you're still on a time-waster. It stays shut for 25 minutes</span></span><input id="lockAfterBreak" class="eye" type="checkbox" role="switch"></label></div>
+      <p class="note" id="held"></p><div class="actions"><button id="test" class="soft">Show me one</button><button id="pause" class="soft">Pause for 20 minutes</button></div></section>
+    <section><h2 id="voice-h">How they talk to you</h2><div class="pick" id="voice" role="radiogroup" aria-labelledby="voice-h"></div><p id="voice-say" role="status"></p></section>
+    <section><h2 id="offcam-h">When you study from books at the desk</h2><p>With posture checks on, the camera can notice that you're at the desk but not using this computer or your phone.</p><div class="pick" id="offcam" role="radiogroup" aria-labelledby="offcam-h"></div></section>
+    <section><h2>This app</h2><div class="list">
+      <label class="row"><span><b>Mirror is in my Chrome too</b><span class="note">Chrome is left to it, so nothing counts twice</span></span><input id="chrome" class="eye" type="checkbox" role="switch"></label>
+      <label class="row"><span><b>Start with Windows</b><span class="note">Quietly, in the corner</span></span><input id="login" class="eye" type="checkbox" role="switch"></label>
+      <label class="row"><span><b>Small window when this one is closed</b><span class="note">Today's eye, always in view</span></span><input id="mini-on" class="eye" type="checkbox" role="switch"></label></div>
+      <div><b id="dim-h">Dark colours</b></div><div class="pick" id="dim" role="radiogroup" aria-labelledby="dim-h"></div></section></section>
 
-  <section id="posture" class="page-sec white"><h2>Posture</h2>
-    <p id="p-state" role="status"></p><p id="p-error" class="error" role="alert"></p>
-    <div id="p-cam" class="p-cam" hidden><video id="p-v" muted playsinline></video><canvas id="p-dots"></canvas></div>
-    <p id="p-live" class="p-live" aria-live="polite"></p>
-    <div class="row two"><button id="p-start" class="main">Turn on the camera</button><button id="p-save" class="main" hidden>This is my good posture</button><button id="p-add" hidden>Add another good posture</button><button id="p-close" hidden>Turn the camera off</button><button id="p-off" hidden>Turn posture off</button></div>
-    <p class="note">Sit well: back against the chair, shoulders relaxed, head over your shoulders. Save more than one good posture if you sit in different ways. Mirror then looks for about 6 seconds every minute, in any program, and says so when you've slouched for three checks in a row. No picture is saved or sent, only the result. If the Chrome extension is also signed in, it leaves posture to this app. Not medical advice.</p>
-    <div class="panel" id="p-today-box" hidden><div class="panel-head"><h3>Slouching today</h3><p class="legend"><span><i class="w"></i>Share of checks slouching</span></p></div>
-      <div id="p-hours" class="chart short" role="img"></div>
-      <div class="ticks"><span>04:00</span><span>10:00</span><span>16:00</span><span>22:00</span><span>04:00</span></div>
-      <p id="p-today" class="note"></p></div>
-    <p id="p-count"></p><ul id="p-log" class="list"></ul></section>
+  <section id="account" class="page-sec"><div class="pair" id="pals" aria-hidden="true"></div>
+    <div><h1 id="acct-word">Connect your phone</h1><p id="pals-say"></p></div>
+    <p id="error" class="error" role="alert"></p>
+    <form id="signin" class="form" hidden><p>With an account, your phone and this computer count together. It's optional. Make one in Mirror on your phone or in Chrome, then sign in here.</p>
+      <label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required minlength="8"></label><label>Your recovery words, in order<input id="words" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+      <button>Sign in</button></form>
+    <div id="acct" class="form" hidden><div class="list"><div class="row"><span><b>Signed in as <span id="who"></span></b><span id="when" class="note" role="status"></span></span></div></div>
+      <div class="actions"><button id="sync" class="soft">Sync now</button><button id="out" class="soft">Sign out here</button></div></div>
+    <section id="others-box" hidden><h2>Your other devices, right now</h2><div id="others" class="list"></div><p class="note">Each device tells the others what it's on, locked so that only they can read it. That's how one can remind you about another.</p></section></section>
 
-  <section id="account" class="page-sec butter"><h2>Account</h2>
-    <div id="acct"></div>
-    <form id="signin" hidden><p>Join the account your Chrome extension or phone uses, so this computer counts in your report.</p>
-      <input id="email" type="email" placeholder="Email" autocomplete="username" required><input id="password" type="password" placeholder="Password" autocomplete="current-password" required minlength="8"><input id="words" placeholder="Recovery words" autocomplete="off" required>
-      <button class="main">Sign in</button></form>
-    <p id="error" role="alert"></p></section>
-
-  <section id="privacy" class="page-sec blue"><h2>Privacy</h2>
-    <p>Once a second Mirror asks Windows which window is in front and how long since you last touched the keyboard or mouse. Window titles are sorted on this computer and thrown away. Only daily totals and settings are saved, and they're encrypted before they sync.</p>
-    <p class="note">Mirror keeps running in the tray when you close this window. To stop it, right-click the tray icon and choose Quit Mirror.</p>
-    <div class="row two"><span class="note">Removes your totals, rules, posture and account from this computer.</span><button id="wipe" class="danger">Delete everything on this computer</button></div>
-    <div class="row two"><span class="note">The six cards Mirror shows the first time.</span><button id="tour-again">Show the tour again</button></div>
-    <div class="row two"><span id="version" class="note"></span><button id="update">Check for updates</button></div><p id="update-note" class="note"></p></section>
+  <section id="privacy" class="page-sec"><div class="pair" id="shut" aria-hidden="true"></div><div><h1>What Mirror sees, and what it keeps</h1></div>
+    <p><b>It looks at the window in front</b> once a second: which app it is, its title, whether sound is playing, and how long since you last touched the keyboard or mouse. It uses that to sort it into study, time-waster or neither, on this computer. Then it forgets the title.</p>
+    <p><b>It keeps daily totals and your settings.</b> If you connect an account, the totals are locked on this computer first, with a key only your recovery words open. So is a short note of what you're on right now, which only your other devices can read. The server sees your email, your IP address and when you sync.</p>
+    <p><b>The camera is off</b> unless you turn on posture checks. The pictures are looked at in memory and never saved or sent.</p>
+    <p class="note">Mirror keeps running when you close this window. To stop it, right-click its icon beside the clock and choose Quit Mirror.</p>
+    <div class="list"><div class="row"><span><b>Show the tour</b><span class="note">How to read the eye, and what the buttons do</span></span><button id="tour-again" class="soft">Show it</button></div>
+      <div class="row"><span><b id="version"></b><span class="note" id="update-note" role="status"></span></span><button id="update" class="soft">Check for updates</button></div></div>
+    <section><h2>Delete it all</h2><p>This deletes everything Mirror keeps on this computer and signs you out here. Days already in your account stay there until you delete them on the website.</p><div class="actions"><button id="wipe" class="danger">Delete everything on this computer</button></div></section></section>
 </main>
-<div id="tour" class="tour" hidden></div>
+<div id="tour" class="tour" hidden role="dialog" aria-modal="true" aria-label="Mirror tour"><div class="bars" id="bars"></div><div class="stage"><div id="stage"></div><div class="mini" id="tour-card" aria-hidden="true" hidden><i></i><svg viewBox="0 0 340 122"><path d="M-10 58Q170 -14 350 58V74Q170 146 -10 74Z" fill="#fff"/><circle cx="170" cy="66" r="42" fill="#17101f"/><path d="M185.0 66.0L184.9 69.0L184.2 72.0L182.9 74.9L181.1 77.4L178.7 79.6L175.9 81.2L172.8 82.3L169.5 82.8L166.1 82.6L162.8 81.7L159.7 80.2L156.9 78.0L154.6 75.3L152.9 72.1L151.8 68.6L151.4 64.9L151.8 61.2L152.9 57.6L154.7 54.2L157.2 51.2L160.3 48.8L163.8 47.0L167.7 45.9L171.8 45.6L175.8 46.2L179.8 47.5L183.4 49.6L186.5 52.5L189.1 55.9L190.9 59.9L192.0 64.1L192.1 68.5L191.4 73.0L189.8 77.2L187.3 81.0L184.2 84.4L180.3 87.0L176.0 88.9L171.4 89.8L166.6 89.8L161.8 88.9L157.3 87.0L153.2 84.3L149.8 80.7L147.1 76.5L145.2 71.8L144.3 66.7L144.5 61.6L145.6 56.5L147.8 51.7L150.9 47.5L154.9 43.9L159.5 41.1L164.6 39.3L170.0 38.5L175.5 38.8L180.9 40.3L185.9 42.7L190.4 46.2L194.1 50.5L196.9 55.5L198.7 61.0L199.3 66.8L198.8 72.7L197.1 78.4L194.3 83.6L190.4 88.3L185.7 92.1L180.3 94.9L174.4 96.6L168.2 97.1L162.0 96.3L156.1 94.3L150.6 91.2L145.8 87.0L141.9 81.9L139.1 76.0L137.5 69.7L137.2 63.2L138.2 56.7L140.5 50.4L144.0 44.7L148.6 39.8L154.1 35.8L160.3 33.1L167.0 31.6L174.0 31.5L180.8 32.7L187.3 35.3L193.2 39.2L198.3 44.2L202.2 50.2L204.9 56.8L206.3 63.9L206.2 71.2L204.7 78.4L201.7 85.1L197.5 91.2L192.0 96.3L185.7 100.3L178.6 103.0L171.1 104.2L163.5 103.8L156.0 102.0L149.0 98.7L142.8 94.0L137.5 88.2L133.6 81.4L131.0 73.9L130.0 66.0" stroke="#ffd447" stroke-width="4" fill="none"/><circle cx="170" cy="66" r="18" fill="#0b0712"/><circle cx="181" cy="54" r="4.6" fill="#fff"/><path d="M-10 58Q170 -14 350 58" stroke="#f0a93c" stroke-width="6" fill="none"/><path d="M-10 74Q170 146 350 74" stroke="#f0a93c" stroke-width="4" fill="none"/></svg><b>25 minutes on Instagram</b><p>All in one go. Close it here, or take a break on purpose.</p><div><span class="m">Minimise this window</span><span>I'm on a break</span><span>I'm studying</span></div></div></div><div class="words" aria-live="polite"><h2 id="title"></h2><p id="text"></p><div class="keys" id="keys" hidden><span><i data-tuft="waste" data-small></i>time-wasters</span><span><i data-tuft="study" data-small></i>study</span></div><button id="next">Next</button></div></div>
 <script src="app.js"></script></body></html>

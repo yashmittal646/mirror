@@ -2,7 +2,7 @@
 import type { Live } from "@mirror/shared";
 import { pal } from "../../../ui/iris.ts";
 import { onState } from "../dom.ts";
-import { dress } from "./ui.ts";
+import { dress } from "../../../ui/parts.ts";
 
 dress();
 for (const box of document.querySelectorAll<HTMLElement>("[data-shut]")) box.append(pal(104, false), pal(104, false));

@@ -49,8 +49,8 @@ export function startMock(port = 0) {
       const mine = records.get(me.id) ?? new Map();
       records.set(me.id, mine);
       if (q.method === "GET") {
-        const o = +u.searchParams.get("offset"), l = +u.searchParams.get("limit");
-        return send(200, [...mine.values()].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(o, o + l));
+        const o = +u.searchParams.get("offset"), l = +(u.searchParams.get("limit") ?? 1000), ids = u.searchParams.get("id")?.match(/[0-9a-f]{32}/g);
+        return send(200, [...mine.values()].filter((r) => !ids || ids.includes(r.id)).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(o, o + l));
       }
       if (body.some((r) => r.user_id !== me.id)) return send(403, { message: "row-level security" });
       for (const r of body) mine.set(r.id, { id: r.id, data: r.data });

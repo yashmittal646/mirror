@@ -1,6 +1,6 @@
 import { getVault, setUpVault, signIn, signOut, signUp, unlock, type Session, type Vault } from "@mirror/shared";
 import { $, onState } from "./dom.ts";
-import { clock } from "./new/ui.ts";
+import { clock } from "../../ui/parts.ts";
 import { send } from "./store.ts";
 import { CONFIG, loadAccount, REPORT_URL } from "./sync.ts";
 

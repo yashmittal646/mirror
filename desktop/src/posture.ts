@@ -1,6 +1,7 @@
 // The Posture page: see what the camera sees, and save one or more good postures to compare with.
 import { nearest, reasons, smooth, typical, unsteady, type Point, type Pose } from "@mirror/shared";
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
+import { clock } from "../../ui/parts.ts";
 import { $, mirror } from "./bridge.ts";
 import { explain, look, openCamera, poseModel } from "./camera.ts";
 import type { State } from "./state.ts";
@@ -26,10 +27,11 @@ function tick(): void {
   if (saving && l.pose) saving.push(l.pose);
   const now = smooth(recent), why = now && bases.length ? reasons(now, nearest(now, bases)) : [];
   draw(l.points, why.length > 0);
+  $("p-live").classList.toggle("bad", why.length > 0);
   $("p-live").textContent = !now ? (l.seen ? "Can't see both ears. Face the screen." : "Nobody in view.")
-    : !bases.length ? "Ready. Sit well, then press “This is my good posture”." : why.length ? `Slouching: ${why.join(", ")}` : "Sitting well";
+    : !bases.length ? "I can see you. Sit well, then press the button." : why.length ? `Slouching: ${why.join(", ")}` : "Sitting well";
 }
-const shown = () => { $("p-cam").hidden = !close; $("p-start").hidden = !!close; $("p-close").hidden = $("p-save").hidden = !close; $("p-add").hidden = !close || !bases.length; };
+const shown = () => { $("p-cam").hidden = !close; $("p-start").hidden = !!close; $("p-close").hidden = $("p-save").hidden = !close; $("p-add").hidden = !close || !bases.length; $("p-how").hidden = !close; };
 function stop(): void {
   clearInterval(timer); close?.(); close = null; model?.close(); model = null; recent = []; saving = null;
   $("p-live").textContent = "";
@@ -65,16 +67,16 @@ addEventListener("pagehide", stop);
 // Closing the window only hides it (Mirror stays in the tray), so pagehide never comes: turn the camera off when hidden.
 document.addEventListener("visibilitychange", () => { if (document.hidden && close) stop(); });
 
-const time = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 mirror.on("state", (s: State) => {
   const p = s.posture;
   bases = p.bases;
   $("p-save").textContent = bases.length ? "Set my good posture again" : "This is my good posture";
   $("p-off").hidden = !bases.length;
   shown();
-  $("p-state").textContent = !bases.length ? "Posture is off. Turn on the camera, sit well, and save your good posture."
+  $("p-state").textContent = !bases.length ? "Off. Turn on the camera and show Mirror how you sit well."
     : p.error ? p.error
-    : `${bases.length > 1 ? `${bases.length} good postures saved; each check uses the closest. ` : ""}${!p.last ? "The first check happens within a minute." : `Last check ${time(p.last.at)}: ${!p.last.present ? "nobody at the desk" : p.last.slouching === null ? "not sure either way" : p.last.slouching ? "slouching" : "sitting well"}.`}${p.hits ? ` Checking again every 30 seconds: slouching seen ${p.hits} of 3 times.` : ""}`;
-  $("p-count").textContent = bases.length ? `${p.today} posture nudge${p.today === 1 ? "" : "s"} today.` : "";
-  $("p-log").replaceChildren(...p.log.map((x) => Object.assign(document.createElement("li"), { textContent: `${time(x.at)}: ${x.why.join(", ") || "slouching"}. Confirmed by ${x.checks} checks, ${x.sure}% sure.` })));
+    : `${bases.length > 1 ? `${bases.length} good postures saved; each check uses the closest. ` : ""}${!p.last ? "The first check happens within a minute." : `${!p.last.present ? "Nobody at the desk" : p.last.slouching === null ? "Couldn't see you clearly" : p.last.slouching ? "Slouching" : "Sitting well"}, ${clock(p.last.at)}.`}${p.hits ? ` Looking again every 30 seconds: seen ${p.hits} of 3 times.` : ""}`;
+  $("p-count").textContent = bases.length ? `${p.today || "None"} today.` : "";
+  $("p-log-box").hidden = !bases.length; $("p-more").hidden = !p.log.length;
+  $("p-log").replaceChildren(...p.log.map((x) => Object.assign(document.createElement("li"), { textContent: `${clock(x.at)}: ${x.why.join(", ") || "slouching"}. Seen in ${x.checks} checks, ${x.sure}% sure.` })));
 });

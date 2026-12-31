@@ -65,7 +65,7 @@ export async function privacyGate() {
 
 /** The eye styles and fonts shared by the website and extension. */
 export async function addUi(dist) {
-  await cp(root("ui/eye.css"), `${dist}/eye.css`);
+  for (const f of ["eye.css", "iris.css"]) await cp(root(`ui/${f}`), `${dist}/${f}`);
   const font = (pkg, file, to) => cp(root(`node_modules/@fontsource-variable/${pkg}/files/${file}`), `${dist}/fonts/${to}.woff2`);
   await font("anybody", "anybody-latin-standard-normal.woff2", "anybody");
   await font("schibsted-grotesk", "schibsted-grotesk-latin-wght-normal.woff2", "schibsted");

@@ -1,11 +1,10 @@
 import { appName, spec, type ScoreParts } from "@mirror/shared";
+import { spoken } from "./parts.ts";
 
 /** A page's name inside a sentence: "GitHub", "reading a PDF", "YouTube, entertainment". */
 const inside = (label: string): string => label.replace(/^Studying: /, "").replace(/^(\w+): /, "$1, ").replace(/^Looks like entertainment/, "something that looks like entertainment").replace(/^(A|Reading|Learning|Watching|Searching|Browsing|Messages|Shopping|Music|Random|News on)\b/, (w) => w.charAt(0).toLowerCase() + w.slice(1));
 /** The page in front, as the background sorts it now. `host`: its site, when it has one. */
 export interface Front { kind: string; label: string; host?: string }
-/** A count of minutes as words: "25 minutes", "1 hour", "1h 23m". */
-export const spoken = (min: number): string => { const m = Math.round(min), h = Math.floor(m / 60), r = m % 60; return h && r ? `${h}h\u00a0${r}m` : h ? `${h} hour${h > 1 ? "s" : ""}` : `${r} minute${r === 1 ? "" : "s"}`; };
 /**
  * What the page in front counts as, in one sentence. `min`: how long this stretch of time-wasters has been. `pulled`: it has
  * you, by Mirror's live 0 to 100. `unknown`: Mirror can't sort the page, so it asks.
@@ -37,5 +36,3 @@ export function iconText(waste: number, limit: number): string {
   const left = Math.round(limit - waste), m = Math.abs(left), t = m < 60 ? `${m}m` : m % 60 && left >= 0 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${Math.floor(m / 60)}h`;
   return left > 0 ? t : m ? `+${t}` : "0m";
 }
-/** Dark from 8 pm to 6 am, unless you chose always or never. */
-export const isDark = (dim: unknown, hour: number): boolean => dim === "always" || (dim !== "never" && (hour >= 20 || hour < 6));

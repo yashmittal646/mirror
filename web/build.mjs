@@ -14,9 +14,10 @@ await build({ ...options, entryPoints: [here("src/next.ts")], outfile: here("dis
 await cp(here("static"), here("dist"), { recursive: true });
 await addUi(here("dist"));
 const csp = `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src ${c.url || "'none'"}; base-uri 'none'; form-action 'none'`;
-const html = await readFile(here("static/index.html"), "utf8");
-await writeFile(here("dist/index.html"), html.replace("%CSP%", csp));
-await writeFile(here("dist/next.html"), (await readFile(here("static/next.html"), "utf8")).replace("%CSP%", csp));
+// The signed-in page is written once and put into both designs.
+const report = await readFile(here("static/report.html"), "utf8");
+for (const page of ["index.html", "next.html"]) await writeFile(here(`dist/${page}`), (await readFile(here(`static/${page}`), "utf8")).replace("%CSP%", csp).replace("%REPORT%", () => report));
+await rm(here("dist/report.html"));
 await cp(here("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2"), here("dist/fonts/jakarta.woff2"));
 await writeFile(here("dist/_headers"), `/*\n  Content-Security-Policy: ${csp}; frame-ancestors 'none'\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n`);
 console.log(`Built web/dist (privacy check passed, sync ${c.url ? "on" : "off"})`);

@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { dayKey, encodePacket, type DevicePacket } from "@mirror/shared";
 import { $, el } from "./dom.ts";
 import { clock, current, load } from "./store.ts";
-import { hm } from "./new/ui.ts";
+import { hm } from "../../ui/parts.ts";
 import { newDay, toPacket } from "./tracker.ts";
 
 const SVG = "http://www.w3.org/2000/svg";

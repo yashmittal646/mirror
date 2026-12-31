@@ -2,7 +2,12 @@
 export interface State {
   score: number; doing: string; kind: string; covered: boolean; away: boolean; paused: boolean;
   /** When the current break ends (0 if none), and the minutes of break left today. */
-  rest: { until: number; left: number };
+  rest: { until: number; left: number; /** Started in Mirror itself, so it runs its full length. */ kept: boolean };
+  /** Minutes in a row on the time-waster in front. */
+  here: number;
+  sums: [name: string, waste: number, study: number][];
+  /** The last reminder that was held back: when, which, why. */
+  quiet: [number, string, string] | null;
   /** studyAll: this computer plus what your other devices reported today. */
   today: { screen: number; doom: number; study: number; waste: number; studyAll: number };
   hourly: number[];
@@ -12,11 +17,12 @@ export interface State {
   nudges: { shown: number; back: number };
   /** Studying off-screen: the session to show (null: none), and minutes credited today and yesterday on this computer. */
   off: { st: { running: boolean; min: number; words: string; auto: boolean } | null; today: number; yesterday: number };
-  settings: { alerts: boolean; chromeCovered: boolean; atLogin: boolean; mini?: boolean; blunt?: boolean; voice?: string; limit?: number; setupSeen?: boolean; tourSeen?: boolean; offCam?: string; lockAfterBreak?: boolean };
+  settings: { alerts: boolean; chromeCovered: boolean; atLogin: boolean; mini?: boolean; blunt?: boolean; voice?: string; limit?: number; setupSeen?: boolean; tourSeen?: boolean; offCam?: string; lockAfterBreak?: boolean; dim?: string };
   account: { email: string; lastSync: number; error: string } | null;
   others: string[];
-  week: { all: boolean; days: number; wastePerDay: number; studyPerDay: number; screenPerDay: number; best?: { date: string; m: number }; worst?: { date: string; m: number }; under: number;
-    bars: { date: string; study: number; waste: number; known: boolean }[]; vsWaste: number | null; vsStudy: number | null; streak: number;
+  /** The finished days of the last seven, all your devices when signed in, and today beside them. */
+  week: { all: boolean; days: number; wastePerDay: number | null; studyPerDay: number | null; screenPerDay: number | null; more: number | null; best: string | null; under: number; streak: number;
+    bars: { date: string; today: boolean; study: number | null; waste: number | null; sleep: number | null }[];
     worstHours: { worst: number; worstMin: number; best: number; bestMin: number } | null; nudgesToday: { shown: number; back: number } | null } | null;
   programs: { exe: string; min: number; kind: string; label: string; ruled: boolean }[];
   version: string;

@@ -1,6 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'">
-<title>Mirror nudge</title><link rel="stylesheet" href="desktop.css"></head>
-<body class="cardpage"><div class="back" role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d">
-<div class="card"><p class="tag">Mirror</p><h1 id="t"></h1><p id="d"></p><div class="buttons"></div></div></div>
-<script src="card.js"></script></body></html>
+<!doctype html><html lang="en" class="cardpage"><head><meta charset="utf-8">
+<!-- The reminder brings its own styles (ui/reminder.ts), so inline ones are allowed here. Its words are always set as plain text. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:">
+<title>Mirror reminder</title><link rel="stylesheet" href="desktop.css"></head>
+<body><script src="card.js"></script></body></html>

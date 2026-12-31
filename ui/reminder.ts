@@ -1,20 +1,24 @@
-// A reminder, drawn into a time-wasting page by the background, with chrome.scripting. It is copied into the page on its own,
-// so it must not use anything from outside this function, and it reads nothing from the page.
+// A reminder. Chrome's background draws it into a time-wasting page with chrome.scripting: it is copied there on its own, so it
+// must not use anything from outside this function, and it reads nothing from the page. Windows draws it in a window of its own.
 import type { Skin } from "@mirror/shared";
 
 /** `care`: a reminder about you (posture, eyes, drowsiness), named so "Mute for an hour" mutes that kind. `rest`: the longest break on the wheel. */
-export interface Card { title: string; text: string; back: boolean; demo: boolean; care?: string; rest?: number; breakNow?: number; buttons?: { label: string; action: string; main?: boolean; resume?: boolean }[] }
+export interface Card { title: string; text: string; back: boolean; demo: boolean; care?: string; rest?: number; breakNow?: number; /** The button that ends the visit, and what it does. */ shut?: [string, string]; buttons?: { label: string; action: string; main?: boolean; resume?: boolean }[] }
 
 /** What the background adds: the lids' colours, today as an iris (SVG text), and Mirror's own letters (base64). */
-export interface EyeCard extends Card { skin: Skin; iris: string; /** How far the upper lid hangs, for tired eyes: 0 to 1. */ droop: number; head: string; body: string; /** Who is speaking: Mirror, or its camera check. */ tag: string; /** The language of the title and text, when it isn't English. */ lang?: string; /** This tab closes if a break runs out here. */ closes: boolean }
+export interface EyeCard extends Card { skin: Skin; iris: string; /** How far the upper lid hangs, for tired eyes: 0 to 1. */ droop: number; head: string; body: string; /** Who is speaking: Mirror, or its camera check. */ tag: string; /** The language of the title and text, when it isn't English. */ lang?: string; /** What happens here if a break runs out, as a sentence. Empty: nothing does. */ closes: string }
 
-export function showEye(card: EyeCard): void {
+/** `tell`: who hears which button was pressed, once the eye has shut. Left out: Chrome's background, at once. */
+export function showEye(card: EyeCard, tell?: (action: string) => void): void {
   document.getElementById("mirror-nudge-card")?.remove();
   const host = document.createElement("div");
   host.id = "mirror-nudge-card";
   host.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647";
   const root = host.attachShadow({ mode: "closed" }), paused: HTMLMediaElement[] = [], calm = matchMedia("(prefers-reduced-motion: reduce)").matches, was = document.activeElement as HTMLElement | null, born = performance.now();
   for (const m of document.querySelectorAll<HTMLMediaElement>("video,audio")) if (!m.paused) { m.pause(); paused.push(m); }
+  // The next reel starts by itself: while the reminder is up, whatever begins to play is paused too, and only that one goes on after it.
+  const hush = (e: Event) => { const m = e.target; if (!host.isConnected) document.removeEventListener("play", hush, true); else if (m instanceof HTMLMediaElement) { m.pause(); paused.splice(0, paused.length, m); } };
+  document.addEventListener("play", hush, true);
   // Fonts handed over as bytes: nothing is loaded, so the page's own rules can't block them.
   const fonts: FontFace[] = [];
   try { for (const [name, data, weight] of [["Mirror Head", card.head, "900"], ["Mirror Body", card.body, "500 700"]] as const) { const f = new FontFace(name, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)), { weight }); document.fonts.add(f); fonts.push(f); void f.load().then(() => measure()); } } catch { /* the system's letters will do */ }
@@ -75,8 +79,8 @@ export function showEye(card: EyeCard): void {
     if (performance.now() - born < 800) return;
     eye.setAttribute("inert", "");
     // Mirror may have been reloaded or switched off since: the page is still set free.
-    try { void chrome.runtime.sendMessage({ cmd: "card", action }).catch(() => {}); } catch { /* nobody to tell */ }
-    const end = () => { host.remove(); was?.focus?.({ preventScroll: true }); removeEventListener("resize", measure); for (const f of fonts) document.fonts.delete(f); if (resume) for (const m of paused) void m.play().catch(() => {}); };
+    if (!tell) try { void chrome.runtime.sendMessage({ cmd: "card", action }).catch(() => {}); } catch { /* nobody to tell */ }
+    const end = () => { host.remove(); document.removeEventListener("play", hush, true); was?.focus?.({ preventScroll: true }); removeEventListener("resize", measure); for (const f of fonts) document.fonts.delete(f); if (resume) for (const m of paused) void m.play().catch(() => {}); tell?.(action); };
     // It blinks, and the page is back.
     if (calm) return end();
     words.style.opacity = "0"; eye.classList.remove("open"); place(1);
@@ -114,8 +118,8 @@ export function showEye(card: EyeCard): void {
   const choices = () => {
     list.replaceChildren();
     say(card.title, card.text, card.lang);
-    const first = card.back ? add("Back to studying", "back", true) : add("Close this tab", "close", true);
-    if (card.back) add("Close this tab", "close");
+    const [shut, how] = card.shut ?? ["Close this tab", "close"], first = card.back ? add("Back to studying", "back", true) : add(shut, how, true);
+    if (card.back) add(shut, how);
     // A break: how long is picked on a wheel, 1 to 30 minutes (longer ones from the Mirror popup).
     if (card.breakNow) add(`I'm on a break (${card.breakNow} min)`, "").onclick = () => done(`break:${card.breakNow}`, true);
     else if (card.rest) add("I'm on a break", "").onclick = () => wheel(card.rest!);
@@ -125,7 +129,7 @@ export function showEye(card: EyeCard): void {
   };
   const wheel = (max: number) => {
     list.replaceChildren();
-    say("How long a break?", `Stop scrolling for 2 minutes and it ends early.${card.closes ? " When the time is up, this tab closes." : ""}`);
+    say("How long a break?", `Stop scrolling for 2 minutes and it ends early.${card.closes && ` ${card.closes}`}`);
     const H = 52, w = document.createElement("div"), box = document.createElement("div");
     box.style.cssText = "width:100%;display:grid;place-items:center";
     w.className = "wheel"; w.tabIndex = 0; w.setAttribute("role", "spinbutton"); w.setAttribute("aria-label", "Break length in minutes"); w.setAttribute("aria-valuemin", "1"); w.setAttribute("aria-valuemax", String(max));

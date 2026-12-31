@@ -1,0 +1,25 @@
+/* The signed-in page. Colours, buttons and the eye are in iris.css. */
+body{font-size:16px}.skip{display:none}
+#report{min-height:100vh;background:var(--lid);color:var(--text)}
+.top-bar{display:flex;align-items:center;gap:10px;max-width:960px;margin:0 auto;padding:14px 24px}.top-bar .mark{font-size:20px;color:inherit;text-decoration:none;margin-right:auto;padding:10px 0}#who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.top-bar button{min-height:44px;flex:none}
+.say,.col{max-width:820px;margin:0 auto;padding:0 24px}.say{padding-top:18px}.say h1{font-size:clamp(42px,7vw,68px)}.say h1:focus{outline:none}.say p{font-size:18px;margin-top:6px;max-width:58ch}
+#eye{height:clamp(250px,46vh,420px);margin-top:10px}#eye .hand,#eye .nowword{display:none}
+.col{display:grid;gap:20px;padding-top:8px;padding-bottom:70px}.col>*,.col section>*,.glass>*,details>*{min-width:0}.col section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border-top:1.5px solid var(--line);padding-top:26px;margin-top:16px}.col h2{font-size:30px}.col p{max-width:66ch}.under-eye{text-align:center;justify-self:center}
+.totals{max-width:420px;width:100%;margin:0 auto}.total{cursor:default;justify-content:center;text-align:center}.total .num{font-size:32px}.total .tuft{width:46px;height:46px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.button{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:26px;font-weight:700;text-decoration:none;color:var(--text);background:var(--soft)}
+#cards{display:grid;gap:18px}#cards details{display:grid;gap:16px}.card p:first-child{font-size:19px;font-weight:700;line-height:1.35;margin-bottom:3px}
+.head-row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}.head-row p{flex:1 1 300px}.choose{display:flex;align-items:center;gap:10px}
+.k{width:13px;height:13px;border-radius:4px}.k.laptop,#tip .laptop{background:#ffd447}.k.phone,#tip .phone{background:var(--waste);border-radius:50%}.k.night{background:var(--sleep)}.k.eight{height:3px;width:20px;border-radius:2px;background:#8b78a8}
+/* Nights: a bar each, newest on the right */
+#moons{display:flex;gap:6px;overflow-x:auto;padding:6px 3px;scrollbar-width:thin;scrollbar-color:#6b5a86 transparent}#moons button{all:unset;box-sizing:border-box;cursor:pointer;flex:1 0 46px;display:grid;grid-template-rows:20px 150px auto;justify-items:center;gap:4px;padding:6px 0;border-radius:14px;color:#d8c9e6;font-weight:700;font-size:13px;white-space:nowrap}
+#moons button[aria-pressed=true]{background:#33264b;color:#fff}#moons button:focus-visible{outline:3px solid #ffd447;outline-offset:-3px}#moons .well{position:relative;width:100%;display:flex;align-items:end;justify-content:center}#moons .well::before{content:"";position:absolute;left:-3px;right:-3px;bottom:80%;border-top:2px solid #6b5a86}#moons .well i{position:relative;width:24px;border-radius:12px;background:var(--sleep)}#moons .well em{font-style:normal;color:#b9a9c9;padding-bottom:4px}
+/* The hours */
+#chart{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#6b5a86 transparent}#chart svg{display:block;width:100%;min-width:640px}#chart text{fill:#d8c9e6;font:600 13px Schibsted,sans-serif}#chart .grid{stroke:#3a2d50;stroke-width:1.5}#chart .hit{fill:transparent}#chart .laptop{fill:#ffd447}#chart .phone{fill:var(--waste)}#chart .col{display:inline;padding:0;outline:none}#chart .col:hover .hit,#chart .col:focus .hit{fill:#33264b}
+.glass:has(#tip){position:relative}#tip{position:absolute;translate:0 -30%;background:#fff;color:#17101f;border-radius:14px;padding:10px 14px;pointer-events:none;z-index:2;white-space:nowrap}#tip p:first-child{font-weight:700}#tip i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:7px}
+.meter{display:block;height:9px;border-radius:5px;background:var(--waste);margin-top:7px}
+details{display:block;max-width:100%;border-top:1.5px solid var(--line);padding-top:12px}details>:not(summary){margin-top:12px}.scroll{overflow-x:auto}.scroll table{border-spacing:0;font-size:14.5px;white-space:nowrap}.scroll th,.scroll td{text-align:left;padding:8px 22px 8px 0;border-bottom:1.5px solid var(--line)}
+#devices .row{flex-wrap:wrap}#devices .row>span{flex:1 1 240px}#devices button{min-height:44px}
+#error{position:sticky;top:0;z-index:5;margin:0;padding:12px 24px;background:var(--glass);color:#ffd447;font-weight:700;text-align:center}#error:empty{display:none}
+.made{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;max-width:820px;margin:0 auto;padding:0 24px 40px;color:var(--dim)}.made a{color:inherit}
+@media(max-width:620px){.top-bar{padding:8px 18px;gap:8px}#who{display:none}.say,.col{padding-left:18px;padding-right:18px}.say{padding-top:8px}#eye{height:300px}.glass{padding:14px 10px;margin:0 -6px}.actions>*{flex:1 1 auto}.stalks .names{font-size:12.5px}.stalks .over{font-size:12px}}
+@media(forced-colors:active){.k,.meter,#moons i,#chart svg,.stalks svg{forced-color-adjust:none}}

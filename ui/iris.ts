@@ -78,7 +78,9 @@ function draw(box: HTMLElement, { words = true }: { words?: boolean }): { show: 
   const nap = layer("nap"), napNumber = make("b"), napName = make("span"); nap.append(napNumber, napName);
   // Lids: tall pieces whose edges travel to the middle. The upper one does most of the way, as in a real eye.
   const up = (dy: number) => `M-20 ${H + arch + dy}Q${cx} ${H - arch + dy} ${W + 20} ${H + arch + dy}`, u = el(null, "svg", { width: W, height: H + arch + 40 });
-  el(u, "path", { d: `${up(16)}V0H-20Z`, class: "fill-shade" }); el(u, "path", { d: `${up(0)}V0H-20Z`, class: "fill-lid" }); el(u, "path", { d: up(1), class: "line-crease", "stroke-width": 7 });
+  // It starts above its own box, because in a low window the lid travels further than its height.
+  u.style.overflow = "visible";
+  el(u, "path", { d: `${up(16)}V-80H-20Z`, class: "fill-shade" }); el(u, "path", { d: `${up(0)}V-80H-20Z`, class: "fill-lid" }); el(u, "path", { d: up(1), class: "line-crease", "stroke-width": 7 });
   upper.style.cssText = `top:${-H}px;height:${H + arch + 40}px`; upper.append(u);
   const l = el(null, "svg", { width: W, height: H + arch });
   el(l, "path", { d: `M0 ${H + arch}H${W}V6Q${cx} ${6 + 2 * arch} 0 6Z`, class: "fill-lid" }); el(l, "path", { d: `M-6 5Q${cx} ${6 + 2 * arch} ${W + 6} 5`, class: "line-crease", "stroke-width": 5 });

@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { skinFor, spec, type Mood } from "@mirror/shared";
-import { iconText, isDark, pageWords, pullWhy, quietWhy } from "../src/new/words.ts";
+import { iconText, pageWords, pullWhy, quietWhy } from "../../ui/words.ts";
+import { isDark } from "../../ui/parts.ts";
 
 const parts = { content: 0, switching: 0, duration: 0, lateNight: 0, slouch: 0 };
 test("every reason the background notes for a quiet spell has plain words", () => {
@@ -51,7 +52,7 @@ test("night colours: in the evening by themselves, or as you chose", () => {
   assert.deepEqual([isDark("always", 12), isDark("never", 23), isDark("night", 23)], [true, false, true]);
 });
 test("the stylesheet wears the same colours as the phone and the nudges", () => {
-  const css = readFileSync(new URL("../static/new/new.css", import.meta.url), "utf8"), hex = (v: string) => (v.length === 4 ? `#${[...v.slice(1)].map((c) => c + c).join("")}` : v);
+  const css = readFileSync(new URL("../../ui/iris.css", import.meta.url), "utf8"), hex = (v: string) => (v.length === 4 ? `#${[...v.slice(1)].map((c) => c + c).join("")}` : v);
   const rule = (sel: string) => { const at = css.indexOf(`${sel}{`); assert.ok(at >= 0, sel); return Object.fromEntries([...css.slice(at + sel.length + 1, css.indexOf("}", at)).matchAll(/--([a-z]+):([^;]+)/g)].map((m) => [m[1], hex(m[2]!)])); };
   const base = rule("body,[data-mood=plain]");
   for (const m of ["plain", "calm", "close", "over", "rest"] as Mood[]) {

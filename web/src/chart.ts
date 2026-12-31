@@ -1,3 +1,4 @@
+import { hourName as hourLabel } from "../../ui/parts.ts";
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag: string, attrs: Record<string, string | number>, text?: string): SVGElement {
   const e = document.createElementNS(NS, tag);
@@ -7,8 +8,7 @@ function svg(tag: string, attrs: Record<string, string | number>, text?: string)
 }
 /** Waking day first, so the night reads left to right across midnight. */
 export const HOURS = Array.from({ length: 24 }, (_, i) => (i + 4) % 24);
-export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
-export const minutes = (v: number | null) => (v === null ? "no record" : `${Math.round(v)} min`);
+export const minutes = (v: number | null) => (v === null ? "not measured" : `${Math.round(v)} min`);
 
 /** Bar with a rounded top, square at the base. */
 function bar(x: number, y: number, w: number, h: number, round: boolean): string {
@@ -21,7 +21,7 @@ export function drawHandoff(box: HTMLElement, tip: HTMLElement, laptop: number[]
   const top = Math.max(10, ...HOURS.map((h) => (laptop?.[h] ?? 0) + (phone?.[h] ?? 0)));
   const step = [5, 10, 15, 20, 30, 60].find((s) => top / s <= 4) ?? 60;
   const max = Math.ceil(top / step) * step, y = (v: number) => T + plot - (v / max) * plot;
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Doom-scrolling minutes per hour, laptop and phone stacked" });
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Long scrolling in minutes for each hour, laptop and phone stacked" });
   for (let v = 0; v <= max; v += step) {
     root.append(svg("line", { class: "grid", x1: L, x2: W - 8, y1: y(v), y2: y(v) }), svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, String(v)));
   }
@@ -38,7 +38,7 @@ export function drawHandoff(box: HTMLElement, tip: HTMLElement, laptop: number[]
     const ha = (a / max) * plot, hb = (b / max) * plot;
     if (ha > 0.5) g.append(svg("path", { class: "laptop", d: bar(x, y(a), w, ha, hb <= 2.5) }));
     if (hb > 0.5) { const gap = ha > 0.5 ? 2 : 0; if (hb > gap) g.append(svg("path", { class: "phone", d: bar(x, y(a + b), w, hb - gap, true) })); }
-    if (i % 2 === 0) g.append(svg("text", { x: x + w / 2, y: H - 12, "text-anchor": "middle" }, hourLabel(h)));
+    if (i % 3 === 0) g.append(svg("text", { x: x + w / 2, y: H - 12, "text-anchor": "middle" }, hourLabel(h)));
     const show = () => {
       const line = (cls: string, name: string, v: number | null) => {
         const p = document.createElement("p"), k = document.createElement("i"), s = document.createElement("b");

@@ -1,8 +1,11 @@
 import "./frame.ts";
-import { sleepCost, sleepCostText, dayRows, desk, faceSummary, nudgeStats, phoneUse, wasteKinds, week as weekTotals, window as lastDays, changeWords, deleteOrphans, orphanRecords, readDevices, removeDevice, type Device, liveLines, readLive, buildReport, deleteAccount, download, fresh, getVault, hourly, MIN_NIGHTS, parsePacket, samplePackets, setUpVault, signIn, signOut, signUp, unlock, type CloudConfig, type DevicePacket, type Session, type Unlocked, type Vault } from "@mirror/shared";
+import { dayKey, hourAverages, hourPieces, pattern, said, shiftDay, wasted, worstBest, sleepCost, sleepCostText, dayRows, desk, faceSummary, nudgeStats, phoneUse, wasteKinds, week as weekTotals, window as lastDays, changeWords, deleteOrphans, orphanRecords, readDevices, removeDevice, type Device, liveLines, readLive, buildReport, deleteAccount, download, fresh, getVault, hourly, MIN_NIGHTS, parsePacket, setUpVault, signIn, signOut, signUp, unlock, type CloudConfig, type DevicePacket, type Session, type Unlocked, type Vault } from "@mirror/shared";
 import { startLanding } from "./landing.ts";
-import { hours, nightEye } from "./moon.ts";
-import { drawHandoff, hourLabel, HOURS, minutes } from "./chart.ts";
+import { drawHandoff, HOURS, minutes } from "./chart.ts";
+import { nightBars } from "./night.ts";
+import { bigEye, pal } from "../../ui/iris.ts";
+import { choices, DIMS, dimNow, dress, hm, hourName, clock, setDim, spoken, wearDim, type Dim } from "../../ui/parts.ts";
+import { dateName, dayName, stalks } from "../../ui/stalks.ts";
 
 declare const __CONFIG__: CloudConfig;
 const C = __CONFIG__;
@@ -15,7 +18,7 @@ const val = (id: string) => $<HTMLInputElement>(id).value;
 
 let session: Session | null = null, vault: Vault | null = null, pendingKey = "";
 let me: Unlocked | null = null, cloud: DevicePacket[] = [], imported: DevicePacket[] = [], sampleRow: string | null = null;
-const source = $<HTMLSelectElement>("source"), night = $<HTMLSelectElement>("night-pick");
+const night = $<HTMLSelectElement>("night-pick");
 
 // Kept for this browser tab only, so a reload does not ask again.
 const SLOT = "mirror";
@@ -23,22 +26,28 @@ function remember(): void { try { if (me) sessionStorage.setItem(SLOT, JSON.stri
 function recall(): Unlocked | null { try { return JSON.parse(sessionStorage.getItem(SLOT) ?? "null") as Unlocked | null; } catch { return null; } }
 
 let started = false;
+/** The signed-in page has its own styles; the site's are off while it shows. */
+function wear(): void {
+  const on = (!$("report").hidden || (!!me && $("start").hidden)) && location.hash !== "#get";
+  for (const l of document.querySelectorAll<HTMLLinkElement>(".for-site")) l.media = on ? "not all" : "all";
+  for (const l of document.querySelectorAll<HTMLLinkElement>(".for-report")) l.media = on ? "all" : "not all";
+  $("nav").hidden = on;
+  document.body.dataset.mood = "plain";
+}
 type View = "start" | "unlock" | "words" | "report";
 function show(v: View): void {
   const report = v === "report", door = $<HTMLDialogElement>("door");
   if ($("report").hidden === report) window.scrollTo({ top: 0, behavior: "instant" });
   $("start").hidden = report;
   $("report").hidden = !report;
-  document.body.classList.toggle("in-report", report);
+  wear();
   $("sign").hidden = v === "unlock" || v === "words";
   $("unlock").hidden = v !== "unlock";
   $("words").hidden = v !== "words";
   if (report || v === "start") door.close(); else if (!door.open) door.showModal();
   $("signin").hidden = !!me;
   // Pages with their own landing (next.html) say so on <body data-landing>.
-  if (v === "start" && !started) { started = true; if (!document.body.dataset.landing) startLanding(); }
-  $("out").hidden = !session && !me;
-  $("lock").hidden = !me;
+  if (!report && !started) { started = true; if (!document.body.dataset.landing) startLanding(); }
   $("who").textContent = (me?.session ?? session)?.email ?? "";
   $("refresh").hidden = $("delete").hidden = !me;
   $("raw-box").hidden = !sampleRow;
@@ -68,17 +77,17 @@ async function open(key: string): Promise<void> {
   $("phrase").textContent = "";
   $<HTMLInputElement>("words-in").value = "";
   await refresh();
-  render();
+  $("word").focus({ preventScroll: true });
 }
 async function refresh(): Promise<void> {
   me!.session = await fresh(C, me!.session);
   remember();
   const d = await download(C, me!);
   lastDownload = Date.now();
-  $("refresh").title = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. The report updates by itself.`;
+  $("updated").textContent = `Last checked at ${clock(Date.now())}. It checks by itself every 5 minutes while this page is open.`;
   cloud = d.packets;
   sampleRow = d.sample;
-  if (d.unreadable) $("error").textContent = `${d.unreadable} record(s) could not be read and were skipped.`;
+  if (d.unreadable) $("error").textContent = `${d.unreadable} record${d.unreadable === 1 ? "" : "s"} could not be read and ${d.unreadable === 1 ? "was" : "were"} left out.`;
   render();
   startLive();
   void showDevices().catch(() => {});
@@ -96,7 +105,7 @@ async function showLive(): Promise<void> {
     // Another device just changed or stepped away (and so just synced), so download its new numbers, no button needed.
     const newest = Math.max(0, ...notes.map((n) => n.at));
     if (newest > lastDownload && Date.now() - lastDownload > 60000) { liveBusy = false; void refresh(); return; }
-    $("live-lines").replaceChildren(...lines.map((l) => { const li = document.createElement("li"); li.textContent = l; return li; }));
+    $("live-lines").replaceChildren(...lines.map((l) => { const [name, ...rest] = said(l).split(" · "); return row(name!, rest.join(", ")); }));
     $("live").hidden = !lines.length;
   } catch { /* the next refresh will try again */ }
   liveBusy = false;
@@ -106,106 +115,108 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && me
 setInterval(() => { if (!document.hidden && me && Date.now() - lastDownload > 5 * 60000) void attempt(refresh); }, 60000);
 function startLive(): void { clearInterval(livePoll); void showLive(); livePoll = window.setInterval(() => void showLive(), 30000); }
 
-function packets(): DevicePacket[] {
-  const mine = [...cloud, ...imported].filter((p) => p.demo === (source.value === "demo"));
-  if (source.value === "real") return mine;
-  // Live demo records replace the sample for the same device and day.
-  const taken = new Set(mine.map((p) => p.device + p.date));
-  return [...samplePackets(Date.now()).filter((p) => !taken.has(p.device + p.date)), ...mine];
+const packets = (): DevicePacket[] => [...cloud, ...imported].filter((p) => !p.demo);
+const el = (tag: string, text = "", cls = ""): HTMLElement => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
+/** A line in a list: what it is, a note under it, and its number. */
+function row(name: string, note: string, value = ""): HTMLElement {
+  const r = el("div", "", "row"), t = el("span");
+  t.append(el("b", name), ...(note ? [el("span", note, "note")] : []));
+  r.append(t, ...(value ? [el("span", value, "num")] : []));
+  return r;
 }
-
 function table(head: string[], rows: string[][]): HTMLTableElement {
   const t = document.createElement("table");
-  const add = (cells: string[], tag: "th" | "td") => {
+  const add = (cells: string[], top: boolean) => {
     const tr = document.createElement("tr");
-    for (const c of cells) { const e = document.createElement(tag); e.textContent = c; tr.append(e); }
+    cells.forEach((c, i) => { const e = document.createElement(top || !i ? "th" : "td"); e.textContent = c; e.scope = top ? "col" : "row"; if (e.tagName === "TD") e.removeAttribute("scope"); tr.append(e); });
     t.append(tr);
   };
-  add(head, "th");
-  for (const r of rows) add(r, "td");
+  add(head, true);
+  for (const r of rows) add(r, false);
   return t;
 }
-function card(text: string, note: string): HTMLElement {
-  const d = document.createElement("div"), a = document.createElement("p"), b = document.createElement("p");
-  d.className = "card"; a.className = "insight"; b.className = "note";
-  a.textContent = text.replaceAll("-", "\u2011"); b.textContent = note;
-  d.append(a, b);
-  return d;
-}
 
-/** "This week": the same numbers as the phone's report, from shared/src/summary.ts. */
-function week(ps: DevicePacket[]): void {
-  const rows = dayRows(ps);
-  $("week").hidden = !rows.length;
-  if (!rows.length) return;
-  const end = rows.at(-1)!.date, now = lastDays(rows, end, 7), w = weekTotals(now);
-  const hm = (m: number | null | undefined) => (m == null ? null : m);
-  const big = (v: string | null, label: string) => { const d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span"); b.textContent = v ?? "–"; s.textContent = label; d.append(b, s); return d; };
-  const h = (m: number | null | undefined) => (m == null ? null : m < 60 ? `${Math.round(m)}m` : `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, "0")}m`);
-  const per = (m: number | null) => (m == null || !w.days ? null : m / w.days);
-  $("week-tiles").replaceChildren(big(h(per(w.doomMin)), "on time-wasters a day"), big(h(per(w.screenMin)), "on screens a day"), big(w.doomShare == null ? null : `${w.doomShare}%`, "of screen time on time-wasters"), big(h(hm(w.sleepAvg)), "sleep a night"));
-  const study = w.studyMin ?? 0, waste = w.wasteMin ?? 0, all = Math.max(1, study + waste);
-  const bar = document.createElement("div");
-  bar.id = "split";
-  const si = document.createElement("i"), wi = document.createElement("i");
-  si.className = "s"; wi.className = "w"; si.style.width = `${(100 * study) / all}%`; wi.style.width = `${(100 * waste) / all}%`;
-  bar.append(si, wi);
-  const key = document.createElement("p"); key.className = "split-key"; key.textContent = `Studying ${h(study)} · Time-wasters ${h(waste)}`;
-  $("split").replaceWith(bar); bar.after(key);
-  const kinds = wasteKinds(now), names: Record<string, string> = { shortVideo: "Short videos", social: "Social feeds", video: "Video and streaming", browse: "Shopping, scores, games", news: "News" };
-  const top = Math.max(1, ...Object.values(kinds ?? {}));
-  $("kinds").replaceChildren(...Object.entries(kinds ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
-    const li = document.createElement("li"), t = document.createElement("span"), i = document.createElement("i"), m = document.createElement("b");
-    m.textContent = h(v); t.append(names[k] ?? k, m); i.style.width = `${(100 * v) / top}%`; li.append(t, i); return li;
-  }));
-  const use = phoneUse(now), n = nudgeStats(now), posture = now.reduce((a, r) => a + (r.all.postureNudges ?? 0), 0);
-  $("phone-tiles").replaceChildren(big(use.pickups == null ? null : String(use.pickups), "pickups a day"), big(n ? String(n.shown) : null, "scrolling nudges"), big(n?.shown ? `${Math.round((100 * n.worked) / n.shown)}%` : null, "sent you back to study"));
-  const dl = desk(now, "laptop"), dp = desk(now, "phone");
-  $("posture-tiles").replaceChildren(big(String(posture), "posture nudges"), big(dl?.slouchPct == null ? null : `${dl.slouchPct}%`, "slouching at the laptop"), big(dp?.slouchPct == null ? null : `${dp.slouchPct}%`, "slouching on the phone"));
-  const f = faceSummary(now);
-  $("face-tiles").replaceChildren(big(f ? `${f.focus}%` : null, "facing the screen"), big(f ? `${f.drowsyPct}%` : null, "of checks drowsy"), big(f?.smilingPct == null ? null : `${f.smilingPct}%`, "smiling"));
-}
+const face = bigEye($("eye"));
+const NAMES: Record<string, string> = { shortVideo: "Short videos", social: "Social feeds", video: "Video and streaming", browse: "Shopping, scores, games", news: "News" };
+/** The day shown in the eye and the hours: one you chose, or null for an average day. */
+let picked: string | null = null;
+const choose = (date: string | null): void => { picked = date === picked ? null : date; render(); };
 function render(): void {
-  const ps = packets(), demo = source.value === "demo", r = buildReport(ps, demo), keep = night.value;
-  night.replaceChildren(new Option("Average of all nights", ""), ...[...r.dates].reverse().map((d) => new Option(d, d)));
-  night.value = r.dates.includes(keep) ? keep : "";
+  show("report");
+  const ps = packets(), r = buildReport(ps, false), rows = dayRows(ps), today = dayKey(Date.now()), till = shiftDay(today, -1);
+  // Finished days only: today isn't over, and would make every morning look like a success.
+  const now = lastDays(rows, till, 7), before = lastDays(rows, till, 7, 1), w = weekTotals(now), old = weekTotals(before), n = w.days, per = (m: number | null) => (m === null || !n ? null : m / n), waste = per(w.doomMin), study = per(w.studyMin);
+  if (picked && !r.dates.includes(picked)) picked = null;
+  night.replaceChildren(new Option("An average day", ""), ...[...r.dates].reverse().map((d) => new Option(d === today ? "Today so far" : `${dayName(d)}, ${dateName(d)}`, d)));
+  night.value = picked ?? "";
 
-  const ready = r.nights.filter((n) => n.sleepMin !== null && n.laptopLateMin !== null && n.phoneLateMin !== null).length;
-  $("cards").replaceChildren(...(r.insights.length
-    ? r.insights.slice(0, 4).map((i) => card(i.text, `An association, not proof of cause. r = ${i.r.toFixed(2)}, adjusted p ${i.pAdjusted < 0.001 ? "< 0.001" : "= " + i.pAdjusted.toFixed(3)}.`))
-    : [card(ps.length ? "No clear pattern yet." : "Nothing synced yet.", ps.length ? `${ready} of at least ${MIN_NIGHTS} nights have laptop, phone and sleep records.` : "Connect the extension or phone app, then refresh.")]));
+  const more = waste !== null && before.length >= 4 ? Math.round(waste - (old.doomMin ?? 0) / before.length) : null;
+  $("word").textContent = waste !== null ? `${hm(waste)} a day` : rows.length ? "A quiet week" : "Nothing here yet";
+  $("word-sub").textContent = waste !== null ? `on time-wasters${n < 7 ? `, over ${n === 1 ? "one full day" : `${n} full days`}` : ", over the last 7 days"}${more === null ? "" : Math.abs(more) < 5 ? ", about the same as the week before" : `, ${hm(Math.abs(more))} ${more > 0 ? "more" : "less"} a day than the week before`}.`
+    : rows.length ? "No device has sent a full day in the last 7. Older days are below." : "Connect Mirror on your phone, on Windows or in Chrome with this account. Your days appear here after the first sync.";
 
-  const date = night.value || null, l = hourly(ps, "laptop", date), p = hourly(ps, "phone", date);
+  // The eye: when the long scrolling happened, on both devices together.
+  const day = rows.find((x) => x.date === picked)?.all, l = hourly(ps, "laptop", picked), p = hourly(ps, "phone", picked), long = Array.from({ length: 24 }, (_, h) => (l?.[h] ?? 0) + (p?.[h] ?? 0)), sum = long.reduce((x, y) => x + y, 0);
+  const name = picked ? (picked === today ? "Today so far" : `${dayName(picked, "long")}, ${dateName(picked)}`) : "An average day", spent = picked ? wasted(day) : waste;
+  face.show({ pieces: hourPieces(new Array<number>(24).fill(0), long), upto: 144, value: spent === null ? "–" : hm(spent), label: spent === null ? "nothing yet" : picked ? "on time-wasters" : "a day" });
+  const peak = worstBest(long);
+  $("eye-say").textContent = `${name}. ${sum >= 1 && peak ? `The red threads are long scrolling, on a clock with noon at the top. Most of it was from ${hourName(peak.worst)} to ${hourName((peak.worst + 2) % 24)}.` : "No long scrolling, so no red threads."}`;
+  $("eye").setAttribute("aria-label", `${name}: ${spent === null ? "not measured" : `${spoken(spent)} on time-wasters`}, ${spoken(sum)} of long scrolling`);
+  const total = (v: number | null | undefined, label: string) => { const d = el("div", "", "total"), t = el("span"); t.append(el("span", v == null ? "–" : hm(v), "num"), el("span", label, "note")); d.append(t); return d; };
+  $("eye-say").hidden = $("day-totals").hidden = $("found").hidden = $("hours-box").hidden = !rows.length;
+  $("day-totals").replaceChildren(total(picked ? day?.studyMin : study, picked ? "studied" : "studied a day"), total(picked ? day?.sleepMin : w.sleepAvg, picked ? "slept that night" : "slept a night"));
+
+  const bars = Array.from({ length: 8 }, (_, i) => shiftDay(today, i - 7)).map((date) => { const x = rows.find((y) => y.date === date)?.all; return { date, today: date === today, waste: wasted(x), study: x?.studyMin ?? null }; });
+  $("week-box").hidden = !bars.some((b) => b.waste !== null);
+  if (!$("week-box").hidden) stalks($("stalks"), bars, null, picked ?? "", choose);
+
+  const ready = r.nights.filter((x) => x.sleepMin !== null && x.laptopLateMin !== null && x.phoneLateMin !== null).length, cost = sleepCost(rows, []), says = cost ? sleepCostText(cost) : [];
+  const card = (text: string, note: string) => { const d = el("div", "", "card"); d.append(el("p", text), ...(note ? [el("p", note, "note")] : [])); return d; };
+  const wasOpen = !!document.querySelector<HTMLDetailsElement>("#cards details")?.open;
+  const found = [...says.map((t) => card(pattern(t), "")), ...r.insights.slice(0, 4).map((i) => card(pattern(i.text), ""))];
+  const others = document.createElement("details"); others.open = wasOpen; others.append(el("summary", found.length === 3 ? "One more" : `${found.length - 2} more`), ...found.slice(2));
+  $("cards").replaceChildren(...(found.length ? [...found.slice(0, 2), el("p", "Linked, not proven: these went together. Late phone use also makes a measured night shorter by itself.", "note"), ...(found.length > 2 ? [others] : [])] : [card(ready < MIN_NIGHTS ? "Not enough nights yet." : "Nothing clear so far.", ready < MIN_NIGHTS ? `Mirror needs ${MIN_NIGHTS} nights with your laptop, your phone and your sleep measured. You have ${ready}.` : "Your days and nights don't move together in a way that's more than chance.")]));
+
+  const nights = r.nights.filter((x) => x.date !== today).slice(-30), slept = nights.slice(-7).map((x) => x.sleepMin).filter((x): x is number => x !== null);
+  $("nights-box").hidden = !nights.some((x) => x.sleepMin !== null);
+  $("nights-say").textContent = slept.length ? `${hm(slept.reduce((x, y) => x + y, 0) / slept.length)} a night lately. Choose a night to see the day before it.` : "Choose a night to see the day before it.";
+  nightBars($("moons"), nights, picked, choose);
+
   const missing = [l ? "" : "laptop", p ? "" : "phone"].filter(Boolean).join(" or ");
-  $("sub").textContent = `Doom-scrolling minutes per hour, ${date ? `day of ${date}, 04:00 to 04:00` : `average of ${r.dates.length} days`}.${missing ? ` No ${missing} records.` : ""}`;
+  $("sub").textContent = `Minutes of long scrolling in each hour, ${picked ? (picked === today ? "today so far" : `on ${dayName(picked, "long")}, ${dateName(picked)}`) : `on an average day`}.${missing && missing !== "laptop or phone" ? ` Nothing from your ${missing}.` : ""}`;
   $("chart").hidden = !l && !p;
   $("chart-empty").hidden = !!(l || p);
   drawHandoff($("chart"), $("tip"), l, p);
-  // On a phone the chart is wider than the screen: start at the evening, where the hand-off is.
+  // On a phone the chart is wider than the screen: start at the evening, where one screen hands over to the other.
   requestAnimationFrame(() => { $("chart").scrollLeft = $("chart").scrollWidth; });
-  $("table").replaceChildren(table(["Hour", "Laptop", "Phone"], HOURS.map((h) => [hourLabel(h), minutes(l?.[h] ?? null), minutes(p?.[h] ?? null)])));
-  // What costs you sleep: from the daily records' sleep lengths (exact times stay on the phone).
-  const cost = sleepCost(dayRows(ps), []), says = cost ? sleepCostText(cost) : [];
-  $("sleepcost").replaceChildren(...(says.length ? [Object.assign(document.createElement("h3"), { textContent: "What costs you sleep" }), ...says.map((t) => Object.assign(document.createElement("p"), { textContent: t }))] : []));
-  $("moons").replaceChildren(...[...r.nights].reverse().map((n, i) => {
-    const b = document.createElement("button"), t = document.createElement("b");
-    b.style.setProperty("--i", String(i));
-    b.setAttribute("aria-pressed", String(n.date === date));
-    t.textContent = new Date(n.date + "T12:00").toLocaleDateString([], { day: "numeric", month: "short" });
-    b.append(nightEye(n.sleepMin), t, hours(n.sleepMin));
-    b.onclick = () => { night.value = n.date === date ? "" : n.date; render(); };
-    return b;
-  }));
-  const m = (v: number | null | undefined) => (v === null || v === undefined ? "no record" : String(v));
-  const mean = (f: (n: (typeof r.nights)[number]) => number | null | undefined) => { const v = r.nights.map(f).filter((x): x is number => x !== null && x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const tile = (v: number | null, unit: string, label: string) => { const d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span"); b.textContent = v === null ? "–" : `${v}${unit}`; s.textContent = v === null ? `${label}: no camera checks yet` : label; d.append(b, s); return d; };
-  const slouch = mean((n) => n.slouchPct), desk = mean((n) => n.deskMin), breaks = mean((n) => n.breaks), blink = mean((n) => n.blinkPerMin);
-  week(ps);
-  $("desk").replaceChildren(tile(slouch === null ? null : Math.round(slouch), "%", "of desk time slouching"), tile(desk === null ? null : Math.round(desk / 6) / 10, "h", "at the desk a day"),
-    tile(breaks === null ? null : Math.round(breaks * 10) / 10, "", "breaks a day"), tile(blink === null ? null : Math.round(blink), "", "blinks a minute"));
-  $("desk-days").replaceChildren(table(["Day", "Slouching", "Desk min", "Breaks", "Blinks a minute"], [...r.nights].reverse().map((n) => [n.date, n.slouchPct === null || n.slouchPct === undefined ? "no record" : `${n.slouchPct}%`, m(n.deskMin), m(n.breaks), m(n.blinkPerMin)])));
-  $("nights").replaceChildren(table(["Night", "Laptop late min", "Phone late min", "Doom min", "Sleep min"], [...r.nights].reverse().map((n) => [n.date, m(n.laptopLateMin), m(n.phoneLateMin), m(n.doomMin), m(n.sleepMin)])));
-  show("report");
+  $("table").replaceChildren(table(["From", "Laptop", "Phone"], HOURS.map((h) => [hourName(h), minutes(l?.[h] ?? null), minutes(p?.[h] ?? null)])));
+
+  const kinds = Object.entries(wasteKinds(now) ?? {}).filter(([, v]) => v >= 1).sort((x, y) => y[1] - x[1]);
+  $("kinds-box").hidden = !kinds.length;
+  $("kinds").replaceChildren(...kinds.map(([k, v]) => { const x = row(NAMES[k] ?? k, "", hm(v)), i = el("i", "", "meter"); i.style.width = `${Math.max(3, (100 * v) / kinds[0]![1])}%`; x.firstElementChild!.append(i); return x; }));
+
+  week(now, w);
+  const m = (v: number | null | undefined, text = hm) => (v == null ? "–" : text(v)), num = (v: number | null | undefined) => m(v, String);
+  $("nights").replaceChildren(table(["Day", "Time-wasters", "Studied", "On screens", "Slept", "Laptop after 11 pm", "Phone after 11 pm", "Slouching", "At the desk", "Breaks from the desk", "Blinks a minute"], [...r.nights].reverse().map((x) => { const a = rows.find((y) => y.date === x.date)?.all; return [`${dayName(x.date)}, ${dateName(x.date)}`, m(wasted(a)), m(a?.studyMin), m(a?.screenMin), m(x.sleepMin), m(x.laptopLateMin), m(x.phoneLateMin), m(x.slouchPct, (v) => `${v}%`), m(x.deskMin), num(x.breaks), num(x.blinkPerMin)]; })));
+}
+/** The rest of the week's numbers: only the ones that were measured. */
+function week(now: ReturnType<typeof dayRows>, w: ReturnType<typeof weekTotals>): void {
+  $("week").hidden = !now.length;
+  if (!now.length) return;
+  const use = phoneUse(now), n = nudgeStats(now), sat = now.reduce((a, r) => a + (r.all.postureNudges ?? 0), 0), dl = desk(now, "laptop"), dp = desk(now, "phone"), f = faceSummary(now), h = worstBest(hourAverages(now)), of = (p: number) => `About ${Math.round(p / 10)} checks in every 10`;
+  $("week-sub").textContent = `The last ${w.days === 1 ? "full day" : `${w.days} full days`}, all your devices together.`;
+  $("week-more").replaceChildren(...[
+    w.screenMin !== null && row("On screens", "A day, all devices together", hm(w.screenMin / w.days)),
+    h && h.worstMin >= 5 && row(`Longest scrolling from ${hourName(h.worst)} to ${hourName((h.worst + 2) % 24)}`, "In those two hours, on an average day", hm(h.worstMin)),
+    use.pickups != null && row("Phone unlocks", "A day", String(use.pickups)),
+    n && row("Reminders", n.shown ? `After ${n.worked} of them you were studying within 3 minutes` : "None were needed", String(n.shown)),
+    dl?.slouchPct != null && row("Slouching at the laptop", `${of(dl.slouchPct)}`, `${dl.slouchPct}%`),
+    dp?.slouchPct != null && row("Slouching over the phone", `${of(dp.slouchPct)}`, `${dp.slouchPct}%`),
+    sat > 0 && row("Posture reminders", "This week", String(sat)),
+    f && row("Facing the screen", "When the camera looked", `${f.focus}%`),
+    f && row("Looked drowsy", "When the camera looked", `${f.drowsyPct}%`),
+    f?.smilingPct != null && row("Smiling", "What your face showed, not how you felt", `${f.smilingPct}%`),
+  ].filter((x): x is HTMLElement => !!x));
 }
 
 // ---- Lock: forget the key on this computer, keep the sign-in ------------------------------------------
@@ -230,20 +241,16 @@ async function showDevices(): Promise<void> {
   const list = (await readDevices(C, me)).filter((d) => !d.removed).sort((a, b) => b.last - a.last);
   $("devices-box").hidden = $("change-box").hidden = false;
   $("devices").replaceChildren(...(list.length ? list.map((d) => {
-    const li = document.createElement("li"), text = document.createElement("span"), name = document.createElement("b"), when = document.createElement("small"), rm = document.createElement("button");
-    name.textContent = `${d.name} · ${KIND[d.kind]}`;
-    const days = Math.floor((Date.now() - d.last) / 86400000);
-    when.textContent = `Last synced ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`} · first seen ${new Date(d.first).toLocaleDateString()}`;
-    text.append(name, when);
-    rm.className = "btn danger"; rm.textContent = "Remove";
+    const days = Math.floor((Date.now() - d.last) / 86400000), li = row(d.name, `${KIND[d.kind]}. Last synced ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}`), rm = el("button", "Remove", "soft") as HTMLButtonElement;
+    rm.setAttribute("aria-label", `Remove ${d.name}`);
     rm.onclick = () => { if (confirm(`Remove "${d.name}"? Everything it uploaded is deleted, and it signs itself out next time it syncs.`)) void attempt(async () => { me!.session = await fresh(C, me!.session); await removeDevice(C, me!, d.id); await refresh(); }); };
-    li.append(text, rm);
+    li.append(rm);
     return li;
-  }) : [Object.assign(document.createElement("li"), { textContent: "No devices have synced since device lists were added. Each one appears after its next sync." })]));
+  }) : [el("p", "None have synced yet. Each one appears after its next sync.")]));
   // Records from installs before device ids were kept (they made days count twice).
   const orphans = list.length ? await orphanRecords(C, me) : [];
   $("orphans").hidden = !orphans.length;
-  $("orphans-text").textContent = `${orphans.length} record${orphans.length === 1 ? "" : "s"} belong to no listed device: left over from old installs, and they can make days count twice. Only delete them once every device you still use is listed above.`;
+  $("orphans-text").textContent = `${orphans.length} record${orphans.length === 1 ? "" : "s"} ${orphans.length === 1 ? "belongs" : "belong"} to none of these devices. They are left over from old installs and can make days count twice. Delete them only once every device you still use is in the list.`;
   $("clean").onclick = () => { if (confirm(`Delete ${orphans.length} leftover record(s)?`)) void attempt(async () => { me!.session = await fresh(C, me!.session); await deleteOrphans(C, me!, orphans); await refresh(); }); };
 }
 
@@ -290,7 +297,7 @@ $<HTMLFormElement>("change-form").onsubmit = (e) => {
     $("new-words").hidden = false;
   });
 };
-source.onchange = night.onchange = render;
+night.onchange = () => { picked = night.value || null; render(); };
 $("out").onclick = () => void attempt(async () => {
   const s = me?.session ?? session;
   reset();
@@ -335,13 +342,22 @@ if (back.has("access_token") || back.has("error_description")) {
     $("door-error").textContent = back.get("error_description")?.replace(/\+/g, " ") ?? "Email confirmed. Sign in to finish setting up.";
   });
 }
+// The eyes in the sign-in window, and night colours for the signed-in page.
+$("door-pals").append(pal(72, true), pal(72, true));
+dress(); wearDim(dimNow());
+choices<Dim>("dim", DIMS, setDim)(dimNow());
+setInterval(() => wearDim(dimNow()), 60000);
+let width = innerWidth;
+addEventListener("resize", () => { if (me && !$("report").hidden && innerWidth !== width) { width = innerWidth; render(); } });
 me = recall();
+wear();
 if (me) void attempt(refresh).then(() => { if ($("report").hidden) reset(); });
 else show("start");
 
 // The download section is its own page: "Download" (#get) shows only it; anything else shows the normal site.
 function downloadPage(): void {
   const on = location.hash === "#get";
+  wear();
   if (on !== document.body.classList.contains("dl-page")) window.scrollTo({ top: 0, behavior: "instant" });
   document.body.classList.toggle("dl-page", on);
 }

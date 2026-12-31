@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="%CSP%"><meta name="referrer" content="no-referrer"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#f4f3ef"><meta name="description" content="Mirror follows your attention across laptop, browser and phone, nudges you when scrolling takes over, and shows how it lines up with your sleep. Encrypted before it leaves your devices.">
-<title>Mirror: where your attention goes</title><link rel="stylesheet" href="eye.css"><link rel="stylesheet" href="next.css"></head>
+<title>Mirror: where your attention goes</title><link rel="stylesheet" href="eye.css"><link class="for-site" rel="stylesheet" href="next.css"><link rel="stylesheet" href="door.css"><link class="for-report" rel="stylesheet" href="iris.css" media="not all"><link class="for-report" rel="stylesheet" href="user.css" media="not all"></head>
 <body data-landing="next">
 <a class="skip" href="#main-content">Skip to content</a>
 
@@ -10,7 +10,7 @@
 <header class="island" id="nav">
   <a href="./next.html" class="brand" aria-label="Mirror home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="5.5"/></svg>Mirror</a>
   <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#privacy-story">Privacy</a><a href="#get">Download</a></nav>
-  <div class="who"><span id="who"></span><button id="lock" class="ghost" hidden title="Forget your key on this computer until you enter your recovery words again">Lock</button><button id="out" class="ghost" hidden>Sign out</button><button id="signin" class="pill small">Sign in</button></div>
+  <div class="who"><button id="signin" class="pill small">Sign in</button></div>
   <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
 </header>
 <div class="menu" id="menu" hidden><nav aria-label="Menu"><a href="#how">How it works</a><a href="#features">Features</a><a href="#privacy-story">Privacy</a><a href="#get">Download</a></nav></div>
@@ -128,45 +128,15 @@
 
 <!-- Sign-in dialog (same behaviour as the original page) -->
 <dialog id="door" aria-labelledby="door-title"><div class="door-core"><button id="shut" class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
-  <div id="sign"><p class="eyebrow">Your account</p><h2 id="door-title">Come in</h2><p>One account for your laptop, phone and report.</p>
+  <div class="pals" id="door-pals" aria-hidden="true"></div>
+  <div id="sign"><p class="eyebrow">Your account</p><h2 id="door-title">Sign in</h2><p>One account for your phone, your computer and this page.</p>
     <form id="login" hidden><label>Email<input id="email" type="email" autocomplete="username" required></label>
       <label>Password<input id="password" type="password" minlength="8" autocomplete="current-password" required></label>
       <div class="row"><button class="pill primary">Sign in</button><button id="create" class="pill quiet">Create account</button></div></form>
     <p id="off" hidden>Accounts are not set up in this build.</p></div>
-  <div id="unlock" hidden><p class="eyebrow">One more step</p><h2>Say the words</h2><form id="unlock-form"><label>Recovery words<input id="words-in" autocomplete="off" required></label><button class="pill primary">Unlock</button></form><p class="small">Lost your words? Nobody can reset them. <button id="lost" type="button" class="plain">Delete this account and start again</button></p></div>
-  <div id="words" hidden><p class="eyebrow">Write these down</p><h2>Keep these</h2><p>Your recovery words. You need them on your other devices, and nobody can reset them.</p><p id="phrase"></p><button id="saved" class="pill primary">I've written them down</button></div>
+  <div id="unlock" hidden><p class="eyebrow">One more step</p><h2>Your recovery words</h2><p>They open your data in this browser. The server doesn't have them.</p><form id="unlock-form"><label>The words, in order<input id="words-in" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="pill primary">Unlock</button></form><p class="small">Lost your words? Nobody can reset them. <button id="lost" type="button" class="plain">Delete this account and start again</button></p></div>
+  <div id="words" hidden><p class="eyebrow">Write these down</p><h2>Write these down</h2><p>These are your recovery words. You need them on your other devices, and nobody can reset them.</p><p id="phrase"></p><button id="saved" class="pill primary">I've written them down</button></div>
   <p id="door-error" role="alert"></p></div></dialog>
 
-<!-- The report (filled in by main.js, same as the original page) -->
-<main id="report" hidden>
-  <div class="report-head">
-    <section id="live" hidden aria-live="polite"><h3>Right now</h3><ul id="live-lines"></ul></section>
-    <div class="filters"><label>Showing <select id="source"><option value="real">My data</option></select></label>
-      <label>Night <select id="night-pick"></select></label><button id="refresh" class="ghost">Refresh</button></div></div>
-  <div id="cards"></div>
-  <section class="r-band" id="week"><div class="bezel"><div class="core"><h2>This week</h2><p id="week-sub">Your last 7 days, all devices together. "–" means not measured.</p>
-    <div id="week-tiles" class="tiles"></div>
-    <div class="week-split"><div><h3>Study vs time-waste</h3><div id="split"></div><ul id="kinds" class="kinds"></ul></div>
-      <div><h3>Phone and nudges</h3><div id="phone-tiles" class="tiles small-tiles"></div></div></div>
-    <div class="week-split"><div><h3>Posture</h3><div id="posture-tiles" class="tiles small-tiles"></div></div>
-      <div><h3>Eyes and face</h3><div id="face-tiles" class="tiles small-tiles"></div><p class="fine">Expressions are what the face showed, not how you felt. Not medical advice.</p></div></div></div></div></section>
-  <section class="r-band"><div class="bezel"><div class="core"><h2>Your nights</h2><p>Shut means eight hours of sleep. Wide open means five or less. Choose one to see that night.</p><div id="moons"></div><div id="sleepcost" class="sleepcost"></div></div></div></section>
-  <section class="r-band"><div class="bezel"><div class="core"><h2>The hand-off</h2><p id="sub"></p>
-    <p class="pv-key"><i class="k-l"></i>Laptop <i class="k-p"></i>Phone</p>
-    <div id="chart"></div><p id="chart-empty" hidden>No records yet. Connect the extension or phone app to see your own hand-off.</p><div id="tip" hidden></div>
-    <details><summary>Hours as a table</summary><div id="table"></div></details><details><summary>Nights as a table</summary><div id="nights"></div></details></div></div></section>
-  <section class="r-band"><div class="bezel"><div class="core"><h2>At the desk</h2><p>From the camera checks: averages per day. Estimates, not medical advice.</p><div id="desk" class="tiles"></div>
-    <details><summary>Days as a table</summary><div id="desk-days"></div></details></div></div></section>
-  <section class="r-band" id="privacy"><div class="bezel"><div class="core"><h2>Privacy and data</h2>
-    <p><b>The server sees</b> your email, IP address, when you sync, and how many records you have. <b>It does not receive in readable form</b> dates, minutes, sleep or device types. Your daily records hold no site or app names. Only the live &ldquo;Right now&rdquo; note, encrypted and replaced every few minutes, says what you are on (for example &ldquo;Instagram&rdquo;), and only your own signed-in devices can read it.</p>
-    <div id="raw-box"><p>One of your records, as the server sees it:</p><pre id="raw"></pre></div>
-    <div id="devices-box" hidden><h3>Your devices</h3><p class="fine">Every install that syncs to this account. Removing one deletes everything it uploaded, and it signs itself out the next time it syncs.</p>
-      <ul id="devices"></ul>
-      <p id="orphans" hidden><span id="orphans-text"></span> <button id="clean" class="pill quiet">Delete them</button></p></div>
-    <details id="change-box" hidden><summary>Change your recovery words</summary>
-      <p class="fine">Your data stays as it is; only the words that unlock it change. You'll get six new words. Devices already signed in keep working.</p>
-      <form id="change-form" class="change"><label>Your current recovery words<input id="old-words" autocomplete="off" required></label><button class="pill primary">Make new words</button></form>
-      <div id="new-words" hidden><p>Your new recovery words. Write them down now: they replace the old ones and nobody can reset them.</p><p class="phrase" id="new-phrase"></p></div></details>
-    <div class="row"><button id="export" class="pill quiet">Export everything</button><button id="file" class="pill quiet">Import a Mirror file</button><input id="file-in" type="file" accept=".json,application/json" hidden><button id="delete" class="pill danger">Delete cloud data and account</button></div></div></div></section>
-</main>
+%REPORT%
 <script type="module" src="main.js"></script><script type="module" src="next.js"></script></body></html>

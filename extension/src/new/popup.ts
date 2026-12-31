@@ -5,8 +5,8 @@ import { $, el, onState } from "../dom.ts";
 import { clock as nowOf, current, load, loadPosture, send } from "../store.ts";
 import { newDay } from "../tracker.ts";
 import { stay, type Runs } from "../runs.ts";
-import { choices, clock, dimNow, dress, hm, icon, setDim } from "./ui.ts";
-import { pageWords, pullWhy, quietWhy, spoken, type Front } from "./words.ts";
+import { choices, clock, DIMS, dimNow, dress, hm, hourName, icon, setDim, spoken } from "../../../ui/parts.ts";
+import { pageWords, pullWhy, quietWhy, type Front } from "../../../ui/words.ts";
 
 dress();
 // On a small screen Chrome makes this window shorter than it asks for. The eye gives up the room, so every button stays in view.
@@ -63,7 +63,7 @@ const draw = async (): Promise<void> => {
   $("sums").replaceChildren(...sums.map((x) => line(x)), ...(sums.length > 1 ? [line(["Together", wasted, studied], true)] : []));
   const rows = Array.from({ length: 24 }, (_, i) => (i + 4) % 24).map((h) => [h, d.hourlyStudy?.[h] ?? 0, d.hourlyWaste?.[h] ?? 0] as const).filter(([, a, b]) => a + b > 0);
   $("hours-none").hidden = rows.length > 0; $("hours-key").hidden = !rows.length;
-  $("hours").replaceChildren(...rows.map(([h, a, b]) => { const r = el("div", ""), name = el("span", h === 12 ? "noon" : h === 0 ? "midnight" : `${h % 12} ${h < 12 ? "am" : "pm"}`), bar = el("i", ""); r.className = "bar"; r.setAttribute("role", "listitem"); r.setAttribute("aria-label", `${name.textContent}: ${[b ? `${spoken(b)} on time-wasters` : "", a ? `${spoken(a)} studied` : ""].filter(Boolean).join(", ")}`); for (const [cls, v] of [["w", b], ["s", a]] as const) if (v) { const u = el("u", ""); u.className = cls; u.style.width = `${(100 * v) / 60}%`; bar.append(u); } const w = el("em", b ? `${b}m` : ""), z = el("em", a ? `${a}m` : ""); w.className = "w"; z.className = "s"; r.append(name, bar, w, z); return r; }));
+  $("hours").replaceChildren(...rows.map(([h, a, b]) => { const r = el("div", ""), name = el("span", hourName(h)), bar = el("i", ""); r.className = "bar"; r.setAttribute("role", "listitem"); r.setAttribute("aria-label", `${name.textContent}: ${[b ? `${spoken(b)} on time-wasters` : "", a ? `${spoken(a)} studied` : ""].filter(Boolean).join(", ")}`); for (const [cls, v] of [["w", b], ["s", a]] as const) if (v) { const u = el("u", ""); u.className = cls; u.style.width = `${(100 * v) / 60}%`; bar.append(u); } const w = el("em", b ? `${b}m` : ""), z = el("em", a ? `${a}m` : ""); w.className = "w"; z.className = "s"; r.append(name, bar, w, z); return r; }));
   const kinds = Object.entries(d.wasteKinds ?? {}).filter((x): x is [string, number] => (x[1] ?? 0) >= 1).sort((x, y) => y[1] - x[1]);
   $("kinds-box").hidden = kinds.length < 2;
   $("kinds").replaceChildren(...kinds.map(([k, n]) => { const r = el("div", ""), name = el("span", ""), num = el("span", hm(n)); r.className = "row"; num.className = "num"; name.append(el("b", KINDS[k] ?? k)); r.append(name, num); return r; }));
@@ -146,7 +146,8 @@ function talk(voice: Voice): void {
   const n = nudgeText({ app: "Instagram", hour: 16, minute: 0, minutesHere: 25, nudgesToday: voice === "blunt" ? 1 : 0, voice, eye: true });
   $("voice-say").lang = voice === "friend" ? "hi-Latn" : "en"; $("voice-say").textContent = `“${plainly(n.title)}. ${plainly(n.text)}”`.replace("?.", "?");
 }
-choices("dim", [["night", "8 pm to 6 am"], ["always", "Always"], ["never", "Never"]] as const, setDim)(dimNow());
+// Kept twice: in the page, so it knows before it is painted, and in chrome.storage for the background's reminders.
+choices("dim", DIMS, (d) => { setDim(d); void chrome.storage.local.set({ dim: d }); })(dimNow());
 // Chrome reads a bare name from the extension's top folder; the pages are in new/.
 const open = (name: string) => void chrome.tabs.create({ url: chrome.runtime.getURL(`new/${name}`) }).catch(() => {});
 $("share").onclick = () => open("account.html"); $("posture").onclick = $("sit").onclick = () => open("posture.html");

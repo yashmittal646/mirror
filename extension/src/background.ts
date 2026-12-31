@@ -1,10 +1,10 @@
 import { allToday, buttonName, breakNow, lockFor, isLocked, lockText, lockedText, type Lock, asBreak, voiceOf, postureGapMs, unheededAfter, visitKey, VISIT_GAP_MS, breakAway, breakOffer, breakOver, breakUntil, endBreak, mergeBreaks, startBreak, type Break, canExtend, lastPlay, deskSeen, SEEN_MS, postureCoach, postureQuiet, nudgedElsewhere, limitReached, episodeStep, type EpisodeSeen, reclaim, LIVE_FRESH_MS, dayKey, crossContext, LIVE_HEARTBEAT_MS, liveLines, welcomeBack, type Live, activity, praiseBudget, praiseText, noteLine, nudgeBudget, nudgeText, studyPhrase, askText, choiceLabel, COOL_MS, extend, intentMinutes, phase, SESSION_CHOICES, startSession, timeUpText, type PlaySession, judgePage, unknownPage, type PageInfo, noRules, ruleTarget, type Rules, type Video, type Kind, addBlinks, describe, isLateNight, addReading, BLINK_EVERY_MIN, BURST_MIN, FOLLOW, postureStep, nudgeDetail, postureText, type PostureNudge, blinkTrend, remember, SEAT_MIN, spec, wasteSwitch, type Activity, type Pose } from "@mirror/shared";
 import { clock, current, load, loadPosture, newState, type Command, type Message, type Posture, type State } from "./store.ts";
 import { link, loadAccount, othersLive, shareLive, sync, syncDue, unlink } from "./sync.ts";
-import { showEye, type Card } from "./new/overlay.ts";
+import { showEye, type Card } from "../../ui/reminder.ts";
 import { eyeCard } from "./new/nudge.ts";
-import { clock as time12, hm } from "./new/ui.ts";
-import { iconText } from "./new/words.ts";
+import { clock as time12, hm } from "../../ui/parts.ts";
+import { iconText } from "../../ui/words.ts";
 import { newTrack, step } from "./tracker.ts";
 import { noteRuns, stay, type Runs } from "./runs.ts";
 import { moodFor, plainly, skinFor, addFace, newDay, offState, mergeSession, offTrack, offAsk, offDue, offOpen, offQuestion, keepNotes, type OffPaid, closeGaps, addOff, canAdd, dayStart, type OffSession, type OffNote, type Gap, type Track as SharedTrack } from "@mirror/shared";

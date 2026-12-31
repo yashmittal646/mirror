@@ -1,41 +1,33 @@
-// The first-run tour, in the Windows app.
-import { tourCards, TOUR_DONE } from "@mirror/shared";
+// How to read the eye, then what Mirror does: six cards, over a sample day. Chrome has it in a tab, Windows over its window.
+// The page holds the parts, by id: tour, bars, stage, tour-card, title, text, keys, next.
+import { TOUR_DONE, type Piece, type TourCard } from "@mirror/shared";
+import { bigEye, type EyeState } from "./iris.ts";
 
-/** Shows the six cards inside `root` (emptied first). `onEnd` runs once, on Skip, Esc or the last button. */
-export function showTour(root: HTMLElement, onEnd: () => void): void {
-  const cards = tourCards();
-  let i = 0, ended = false;
-  const end = (): void => { if (ended) return; ended = true; document.removeEventListener("keydown", key); onEnd(); };
-  const go = (n: number): void => { i = Math.max(0, Math.min(cards.length - 1, n)); draw(); };
-  const next = (): void => { if (i === cards.length - 1) end(); else go(i + 1); };
-  const key = (e: KeyboardEvent): void => {
-    if (e.key === "Escape") end();
-    else if (e.key === "ArrowRight" || (e.key === "Enter" && !(e.target instanceof HTMLButtonElement))) next();
-    else if (e.key === "ArrowLeft") go(i - 1);
-  };
-  document.addEventListener("keydown", key);
-  const el = (tag: string, cls: string, text = ""): HTMLElement => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+/** An ordinary day, for showing how the eye works before there's a real one. */
+const SAMPLE: Piece[] = Array.from({ length: 144 }, () => ({ study: 0, waste: 0, rest: 0, other: 0 }));
+for (const [from, n, kind, min] of [[18, 1, "waste", 9], [28, 3, "study", 10], [32, 5, "study", 10], [39, 4, "study", 10], [44, 1, "waste", 8], [55, 2, "waste", 9], [60, 4, "study", 10], [74, 3, "study", 10], [82, 1, "waste", 9], [94, 2, "waste", 7]] as const) for (let i = 0; i < n; i++) SAMPLE[from + i]![kind] = min;
+const eye = (s: Partial<EyeState> = {}): EyeState => ({ pieces: SAMPLE, upto: 106, value: "", label: "", ...s });
+const SCENES: [string, EyeState][] = [["calm", eye({ value: "36m", label: "left of 1h 15m", used: 0.52 })], ["close", eye()], ["rest", eye({ closed: 1 })], ["close", eye({ closed: 0.1 })], ["calm", eye({ closed: 0.3 })], ["rest", eye({ closed: 0.62 })]];
+const $ = (id: string) => document.getElementById(id)!;
+
+/** `wear`: told each card's mood. `onEnd`: skipped, or read to the end. */
+export function startTour(cards: TourCard[], onEnd: () => void, wear: (mood: string) => void = () => {}): void {
+  $("stage").replaceChildren();
+  const face = bigEye($("stage"));
+  let i = 0;
+  const end = () => { document.removeEventListener("keydown", keys); onEnd(); };
+  const go = (n: number) => { if (n >= cards.length) return end(); i = Math.max(0, n); draw(); };
+  const keys = (e: KeyboardEvent) => { if (e.key === "Escape") end(); else if (e.key === "ArrowRight") go(i + 1); else if (e.key === "ArrowLeft") go(i - 1); };
   function draw(): void {
-    const c = cards[i]!, box = el("div", "tour-card");
-    box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Mirror tour");
-    const count = el("p", "tour-count", `${i + 1} of ${cards.length}`); count.setAttribute("aria-live", "polite");
-    const dots = el("div", "tour-dots"); dots.setAttribute("aria-hidden", "true");
-    cards.forEach((_, n) => dots.append(el("i", n === i ? "on" : "")));
-    const h = el("h2", "tour-title", c.title);
-    const row = el("div", "tour-row"), skip = el("button", "tour-skip", "Skip"), on = el("button", "tour-next", i === cards.length - 1 ? TOUR_DONE : "Next");
-    skip.onclick = end; on.onclick = next;
-    if (i < cards.length - 1) row.append(skip); row.append(on);
-    box.append(count, h);
-    if (i === 1) box.append(mini()); // the nudge card, drawn small
-    box.append(el("p", "tour-text", c.text), dots, row);
-    root.replaceChildren(box);
-    on.focus();
+    const c = cards[i]!, [mood, scene] = SCENES[i]!, last = i === cards.length - 1, skip = document.createElement("button");
+    $("tour").dataset.mood = mood; wear(mood);
+    skip.textContent = "Skip"; skip.className = "link"; skip.onclick = end;
+    $("bars").replaceChildren(...cards.map((_, n) => { const b = document.createElement("i"); b.classList.toggle("on", n <= i); return b; }), ...(last ? [] : [skip]));
+    $("title").textContent = c.title; $("text").textContent = c.text; $("keys").hidden = i > 0; $("tour-card").hidden = i !== 1; $("next").textContent = last ? TOUR_DONE : "Next";
+    face.show(scene);
+    $("next").focus({ preventScroll: true });
   }
-  function mini(): HTMLElement {
-    const m = el("div", "tour-mini"); m.setAttribute("aria-hidden", "true");
-    m.append(el("b", "", "25 minutes on Instagram today"));
-    for (const t of ["Close it", "I'm on a break", "This is study"]) m.append(el("span", "", t));
-    return m;
-  }
+  $("next").onclick = () => go(i + 1);
+  document.addEventListener("keydown", keys);
   draw();
 }

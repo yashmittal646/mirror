@@ -125,4 +125,5 @@ exact list.
 - Leaving for the classic look while new recovery words were on the screen lost them for good: the switch waits until they're written down.
 - A phone or browser removed on the website could never sign in again; the next account missed the days sent to the last one.
 
-**Limits:** Windows and the website keep their look for now.
+**29 Dec, later:** Windows and the website's signed-in page wear Iris too, from the shared code in `ui/`. Left out on purpose: the landing pages, and a
+daily limit on the website (it isn't synced, so the week there has no yellow line and its eye shows time spent, not time left).

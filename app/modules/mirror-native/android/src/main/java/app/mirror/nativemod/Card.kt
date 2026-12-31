@@ -32,19 +32,45 @@ object Card {
    * pauses, and resumes by itself when the card goes. It used to send play/pause keys, but Android gives those
    * to the last app with a media session, not the one on screen: Reels audio has none, so "on purpose" started
    * Spotify instead.
+   * Asking once isn't enough: the next reel starts and takes the sound back, and some games never listen. So while a card
+   * is up it asks again when something still plays, and then mutes the sound until the card goes.
    */
   private var focus: AudioFocusRequest? = null
+  private var listening: Runnable? = null
   private fun quiet(c: Context) {
-    if (focus != null) return
-    val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+    listening?.let(main::removeCallbacks)
+    val audio = c.getSystemService(AudioManager::class.java)
+    if (focus == null && Build.VERSION.SDK_INT >= 26) focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
       .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
       .setOnAudioFocusChangeListener { }
       .build()
-    if (c.getSystemService(AudioManager::class.java).requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focus = req
+    var asked = 0
+    listening = object : Runnable {
+      override fun run() {
+        if (asked == 0 || playing(audio)) {
+          if (asked++ < 4) { if (Build.VERSION.SDK_INT >= 26) focus?.let(audio::requestAudioFocus) }
+          else { WatchService.prefs(c).edit().putBoolean("soundOff", true).apply(); audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0) }
+        }
+        main.postDelayed(this, 300)
+      }
+    }.also { it.run() }
   }
+  /** An app can be heard. Not calls, directions or a screen reader (those must stay), and not when you have the sound off yourself. */
+  private fun playing(a: AudioManager): Boolean = a.mode == AudioManager.MODE_NORMAL && a.isMusicActive && !a.isStreamMute(AudioManager.STREAM_MUSIC) && a.getStreamVolume(AudioManager.STREAM_MUSIC) > 0 &&
+    (Build.VERSION.SDK_INT < 26 || a.activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE || it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY })
   private fun unquiet(c: Context) {
-    focus?.let { c.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+    listening?.let(main::removeCallbacks)
+    listening = null
+    soundBack(c)
+    if (Build.VERSION.SDK_INT >= 26) focus?.let { c.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
     focus = null
+  }
+  /** Undoes the mute. Also when the watcher starts, in case Mirror was stopped with a card up. */
+  fun soundBack(c: Context) {
+    val p = WatchService.prefs(c)
+    if (!p.getBoolean("soundOff", false)) return
+    p.edit().remove("soundOff").apply()
+    c.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
   }
 
   /** `back` is the study app to return to, if there was one. `pause` is the button that quiets nudges ("I'm on a break"), and `onPause` does it. Returns false if not allowed. */

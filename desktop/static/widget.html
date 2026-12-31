@@ -1,10 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'">
-<title>Mirror</title><link rel="stylesheet" href="eye.css"><link rel="stylesheet" href="desktop.css"></head>
-<body class="widget">
-<header><b class="brand">Mirror</b><span id="state-line"></span><button id="gear" class="icon" aria-label="Open Mirror" title="Open Mirror">⤢</button><button id="hide" class="icon" aria-label="Hide Mirror (it keeps running in the tray)">×</button></header>
-<main class="face"><div id="eye"></div><div class="num"><span id="score">0</span><span class="unit">min on time-wasters today</span></div></main>
-<p id="doing"></p><p id="off-w" hidden></p><p id="others" hidden></p>
-<div class="stats"><div><b id="doom">0</b>doom min</div><div><b id="study">0</b>studying</div><div><b id="waste">0</b>wasted</div></div>
-
+<title>Mirror</title><link rel="stylesheet" href="eye.css"><link rel="stylesheet" href="iris.css"><link rel="stylesheet" href="desktop.css"><script src="dark.js"></script></head>
+<body class="widget" data-mood="plain">
+<header><h1 id="word">Mirror</h1><button id="gear" class="round" aria-label="Open Mirror" title="Open Mirror"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg></button><button id="hide" class="round" aria-label="Hide. Mirror keeps running beside the clock" title="Hide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<div id="eye" role="img" aria-label="Your day"></div>
+<div class="sums2"><span><b id="wasted"></b> on time-wasters</span><span><b id="studied"></b> studied</span></div>
+<p id="doing"></p>
 <script src="widget.js"></script></body></html>

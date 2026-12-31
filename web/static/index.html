@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="%CSP%"><meta name="referrer" content="no-referrer"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#ff4a26"><meta name="description" content="Mirror follows doom-scrolling from your laptop to your phone, and shows how it relates to your sleep.">
-<title>Mirror</title><link rel="stylesheet" href="eye.css"><link rel="stylesheet" href="style.css"></head>
+<title>Mirror</title><link rel="stylesheet" href="eye.css"><link class="for-site" rel="stylesheet" href="style.css"><link rel="stylesheet" href="door.css"><link class="for-report" rel="stylesheet" href="iris.css" media="not all"><link class="for-report" rel="stylesheet" href="user.css" media="not all"></head>
 <body>
-<header id="nav"><a href="./" class="brand">Mirror</a><div class="who"><a class="plain dl" href="#get">Download</a><span id="who"></span><button id="signin" class="plain">Sign in</button><button id="lock" class="plain" hidden title="Forget your key on this computer until you enter your recovery words again">Lock</button><button id="out" class="plain" hidden>Sign out</button></div></header>
+<header id="nav"><a href="./" class="brand">Mirror</a><div class="who"><a class="plain dl" href="#get">Download</a><button id="signin" class="plain">Sign in</button></div></header>
 <p id="error" role="alert"></p>
 
 <div id="start" hidden>
@@ -53,45 +53,16 @@
 </div>
 
 <dialog id="door" aria-labelledby="door-title"><button id="shut" class="x" aria-label="Close">×</button>
-  <div id="sign"><h2 id="door-title">Come in</h2><p>One account for your laptop, phone and report.</p>
+  <div class="pals" id="door-pals" aria-hidden="true"></div>
+  <div id="sign"><h2 id="door-title">Sign in</h2><p>One account for your phone, your computer and this page.</p>
     <form id="login" hidden><label>Email<input id="email" type="email" autocomplete="username" required></label>
       <label>Password<input id="password" type="password" minlength="8" autocomplete="current-password" required></label>
       <button class="btn primary">Sign in</button><button id="create" class="btn line">Create account</button></form>
     <p id="off" hidden>Accounts are not set up in this build.</p></div>
-  <div id="unlock" hidden><h2>Say the words</h2><form id="unlock-form"><label>Recovery words<input id="words-in" autocomplete="off" required></label><button class="btn primary">Unlock</button></form><p class="small">Lost your words? Nobody can reset them. <button id="lost" type="button" class="plain">Delete this account and start again</button></p></div>
-  <div id="words" hidden><h2>Keep these</h2><p>Your recovery words. You need them on your other devices, and nobody can reset them.</p><p id="phrase"></p><button id="saved" class="btn primary">I've written them down</button></div>
+  <div id="unlock" hidden><h2>Your recovery words</h2><p>They open your data in this browser. The server doesn't have them.</p><form id="unlock-form"><label>The words, in order<input id="words-in" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="btn primary">Unlock</button></form><p class="small">Lost your words? Nobody can reset them. <button id="lost" type="button" class="plain">Delete this account and start again</button></p></div>
+  <div id="words" hidden><h2>Write these down</h2><p>These are your recovery words. You need them on your other devices, and nobody can reset them.</p><p id="phrase"></p><button id="saved" class="btn primary">I've written them down</button></div>
   <p id="door-error" role="alert"></p></dialog>
 
-<main id="report" hidden>
-  <section id="live" hidden aria-live="polite"><h3>Right now</h3><ul id="live-lines"></ul></section>
-  <div class="filters"><label hidden>Showing <select id="source"><option value="real">My data</option></select></label>
-    <label>Night <select id="night-pick"></select></label><button id="refresh" class="plain">Refresh</button></div>
-  <div id="cards"></div>
-  <section class="band white" id="week"><h2>This week</h2><p id="week-sub">Your last 7 days, all devices together. "–" means not measured.</p>
-    <div id="week-tiles" class="tiles"></div>
-    <div class="week-split"><div><h3>Study vs time-waste</h3><div id="split"></div><ul id="kinds" class="kinds"></ul></div>
-      <div><h3>Phone and nudges</h3><div id="phone-tiles" class="tiles small-tiles"></div></div></div>
-    <div class="week-split"><div><h3>Posture</h3><div id="posture-tiles" class="tiles small-tiles"></div></div>
-      <div><h3>Eyes and face</h3><div id="face-tiles" class="tiles small-tiles"></div><p class="small">Expressions are what the face showed, not how you felt. Not medical advice.</p></div></div></section>
-  <section class="band pinkish"><h2>Your nights</h2><p>Shut means eight hours of sleep. Wide open means five or less. Choose one to see that night.</p><div id="moons"></div><div id="sleepcost" class="sleepcost"></div></section>
-  <section class="band white"><h2>The hand-off</h2><p id="sub"></p>
-    <p class="key"><i class="sq"></i>Laptop <i class="ci"></i>Phone</p>
-    <div id="chart"></div><p id="chart-empty" hidden>No records yet. Connect the extension or phone app to see your own hand-off.</p><div id="tip" hidden></div>
-    <details><summary>Hours as a table</summary><div id="table"></div></details><details><summary>Nights as a table</summary><div id="nights"></div></details></section>
-  <section class="band butter"><h2>At the desk</h2><p>From the laptop camera checks: averages per day. Estimates, not medical advice.</p><div id="desk" class="tiles"></div>
-    <details><summary>Days as a table</summary><div id="desk-days"></div></details></section>
-  <section class="band blue" id="privacy"><h2>Privacy and data</h2>
-    <p><b>The server sees</b> your email, IP address, when you sync, and how many records you have. <b>It does not receive in readable form</b> dates, minutes, sleep or device types. Your daily records hold no site or app names. Only the live &ldquo;Right now&rdquo; note, encrypted and replaced every few minutes, says what you are on (for example &ldquo;Instagram&rdquo;), and only your own signed-in devices can read it.</p>
-    <p class="small">New accounts have six recovery words. If yours has two, use &ldquo;Change your recovery words&rdquo; below.</p>
-    <details id="raw-box"><summary>One of your records, as the server sees it</summary><pre id="raw"></pre></details>
-    <div id="devices-box" hidden><h3>Your devices</h3><p class="small">Every install that syncs to this account. Removing one deletes everything it uploaded, and it signs itself out the next time it syncs.</p>
-      <ul id="devices"></ul>
-      <p id="orphans" hidden><span id="orphans-text"></span> <button id="clean" class="btn">Delete them</button></p></div>
-    <details id="change-box" hidden><summary>Change your recovery words</summary>
-      <p class="small">Your data stays as it is; only the words that unlock it change. You'll get six new words. Devices already signed in keep working.</p>
-      <form id="change-form" class="change"><label>Your current recovery words<input id="old-words" autocomplete="off" required></label><button class="btn">Make new words</button></form>
-      <div id="new-words" hidden><p>Your new recovery words. Write them down now: they replace the old ones and nobody can reset them.</p><p class="phrase" id="new-phrase"></p></div></details>
-    <div class="actions"><button id="export" class="btn">Export everything</button><button id="file" class="btn">Import a Mirror file</button><input id="file-in" type="file" accept=".json,application/json" hidden><button id="delete" class="btn danger">Delete cloud data and account</button></div></section>
-</main>
+%REPORT%
 <footer class="made"><span>Made by Yash</span><a href="https://www.instagram.com/mirr.orr_/" target="_blank" rel="noopener noreferrer">@mirr.orr_ on Instagram</a></footer>
 <script type="module" src="main.js"></script></body></html>

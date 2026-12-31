@@ -231,6 +231,18 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
   can't be switched while new recovery words are on the screen; a wrong extra value in a synced day (blinks, face, pickups…) costs only that
   value, not the whole day (validatePacket), and days left out are mentioned once. Windows still has the old behaviour in four places: minutes in a row join two
   time-wasters, a quickly restarted study timer loses the round before, a PC asleep with something in front, and a removed PC can't come back.
+- 2026-12-29, user's request ("these themes and this design for the software and the web user page as well"): Iris is now also the look of the Windows
+  app and of the website's signed-in page and sign-in window. The marketing landing pages (index, next.html) keep their look and words. Shared page
+  code lives in ui/: iris.css (all colours), parts.ts, iris.ts, stalks.ts (the week), reminder.ts + remind.ts (the reminder card), tour.ts, words.ts.
+  Windows: menu Today, Your week, How you sit, Study or time-waster?, Reminders, Account and devices, Privacy; settings.dim (dark 20:00-06:00, always,
+  never); week numbers use finished days only, like the phone. card.html alone allows inline styles (the card brings its own).
+  Website: the page is written once in web/static/report.html, put into both designs by build.mjs; user.css + iris.css replace the site's stylesheet
+  while it shows (main.ts wear()); door.css is the sign-in window. No daily limit there, because the limit isn't synced. Old looks: tag `classic-look`.
+  This replaces "Windows and the website keep their look" above. Tests outside the repo: e2e/desk-iris.mjs, web-iris.mts (build web with
+  MIRROR_URL=http://127.0.0.1:54399 first, and rebuild without it after). Windows 0.2.0; not released yet.
+- 2026-12-30, user-reported: the app under a reminder kept its sound. It asked for quiet once, and the next reel took the sound back 76 ms later. While a
+  card is up the phone now checks every 0.3 s, asks again, and after about 1.2 s mutes the media volume until the card goes (Card.kt quiet/soundBack; also
+  undone when the watcher starts). Calls, directions and screen readers are left alone. Chrome pauses whatever starts under the reminder (ui/reminder.ts hush).
 - 2026-12-01, user's request (shared/src/sessions.ts): games (Android CATEGORY_GAME, PC game exes, game sites) get
   "ask how long" on open, total quiet during the session (no nudges, no phone camera checks), and a covering
   "Time's up" card with "Close it" (phone: home screen; Chrome: close tab; Windows: WM_CLOSE) or one "5 more minutes";

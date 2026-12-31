@@ -1,0 +1,34 @@
+<!-- The signed-in page, the same in both designs of the site (web/build.mjs puts it in). It wears iris.css and user.css; the site's own styles are off while it shows. -->
+<main id="report" data-mood="plain" hidden>
+  <header class="top-bar"><a href="./" class="mark">Mirror</a><span id="who" class="note"></span><button id="lock" class="soft" title="This browser forgets your key until you enter your recovery words again">Lock</button><button id="out" class="soft">Sign out</button></header>
+  <div class="say"><h1 id="word" tabindex="-1">&nbsp;</h1><p id="word-sub"></p></div>
+  <div id="eye" role="img" aria-label="Long scrolling, hour by hour"></div>
+  <div class="col">
+    <p class="note under-eye" id="eye-say"></p>
+    <div class="totals" id="day-totals"></div>
+    <div class="glass" id="week-box"><div class="keys"><span><i data-tuft="waste" data-small></i>on time-wasters, choose a day</span></div><div id="stalks" class="stalks"></div></div>
+    <section id="live" hidden aria-live="polite"><h2>Right now</h2><div id="live-lines" class="list"></div></section>
+    <section id="found"><h2>What goes together</h2><div id="cards"></div></section>
+    <section id="nights-box"><h2>Your nights</h2><p id="nights-say"></p><div class="glass"><div class="keys"><span><i class="k night"></i>hours slept</span><span><i class="k eight"></i>8 hours</span></div><div id="moons"></div></div><p class="note">Measured by how long you were away from your phone at night, unless you corrected it or use a watch. Late phone use makes a night shorter by itself.</p></section>
+    <section id="hours-box"><h2>From laptop to phone</h2><div class="head-row"><p id="sub"></p><label class="choose"><span class="note">Show</span><select id="night-pick"></select></label></div>
+      <div class="glass"><div class="keys"><span><i class="k laptop"></i>laptop</span><span><i class="k phone"></i>phone</span></div><div id="chart"></div><p id="chart-empty" hidden>Nothing here yet. Connect Mirror on your phone, on Windows or in Chrome, and your hours fill in.</p><div id="tip" hidden></div></div>
+      <details><summary>The hours as a table</summary><div id="table" class="scroll"></div></details></section>
+    <section id="kinds-box"><h2>Where it went</h2><div id="kinds" class="list"></div></section>
+    <section id="week"><h2>More about your week</h2><p class="note" id="week-sub"></p><div id="week-more" class="list"></div>
+      <details><summary>Every day as a table</summary><div id="nights" class="scroll"></div></details></section>
+    <section id="devices-box" hidden><h2>Your devices</h2><p>Every install that syncs to this account. If you remove one, everything it uploaded is deleted, and it signs itself out.</p><div id="devices" class="list"></div>
+      <p id="orphans" hidden><span id="orphans-text"></span> <button id="clean" class="soft">Delete them</button></p>
+      <div class="actions"><a class="button soft" href="#get">Get Mirror on another device</a></div></section>
+    <section id="privacy"><h2>Privacy and your data</h2>
+      <p><b>The server sees</b> your email, your IP address, when you sync, and how many records you have. <b>It can't read</b> the dates, minutes, sleep or devices in them. Only your recovery words open those.</p>
+      <p>Your daily records hold no site or app names. The &ldquo;Right now&rdquo; note does, for example &ldquo;Instagram&rdquo;. It is locked too, replaced every few minutes, and only your own devices can read it.</p>
+      <details id="raw-box"><summary>One of your records, as the server sees it</summary><pre id="raw"></pre></details>
+      <details id="change-box" hidden><summary>Change your recovery words</summary>
+        <p>Your data stays as it is, only the words that open it change. You'll get six new ones. Devices that are signed in keep working.</p>
+        <form id="change-form" class="form"><label>Your recovery words now<input id="old-words" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button>Make new words</button></form>
+        <div id="new-words" hidden><p>Your new recovery words. Write them down now: they replace the old ones, and nobody can reset them.</p><p class="phrase" id="new-phrase"></p></div></details>
+      <div id="dim-h"><b>Dark colours</b></div><div class="pick" id="dim" role="radiogroup" aria-labelledby="dim-h"></div>
+      <div class="actions"><button id="refresh" class="soft">Check for new data</button><button id="export" class="soft">Download my data</button><button id="file" class="soft">Add a Mirror file</button><input id="file-in" type="file" accept=".json,application/json" hidden></div><p class="note" id="updated" role="status"></p></section>
+    <section id="end-box"><h2>Delete it all</h2><p>This deletes your account and every record on the server. Each device keeps its own copy until you delete it there.</p><div class="actions"><button id="delete" class="danger">Delete my account and its data</button></div></section>
+  </div>
+</main>

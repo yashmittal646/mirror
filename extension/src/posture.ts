@@ -4,7 +4,7 @@ import { explain, look, openCamera, poseModel } from "./camera.ts";
 import { $, onState } from "./dom.ts";
 import { clock, current, load, loadPosture, send } from "./store.ts";
 import { dayKey, type PostureNudge } from "@mirror/shared";
-import { clock as time12 } from "./new/ui.ts";
+import { clock as time12 } from "../../ui/parts.ts";
 
 const video = $<HTMLVideoElement>("v"), canvas = $<HTMLCanvasElement>("dots"), start = $<HTMLButtonElement>("start"), save = $<HTMLButtonElement>("save");
 const strict = $<HTMLSelectElement>("strict");

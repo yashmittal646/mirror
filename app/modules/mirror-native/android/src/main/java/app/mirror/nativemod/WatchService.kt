@@ -308,6 +308,7 @@ class WatchService : Service() {
     thread = HandlerThread("mirror-watch").apply { start() }
     handler = Handler(thread.looper)
     road = Road(this, handler)
+    if (Card.showing == null) Card.soundBack(this)
     if (!prefs(this).contains("lecturesFrom")) prefs(this).edit().putLong("lecturesFrom", System.currentTimeMillis()).apply()
     registerReceiver(screen, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) })
   }
