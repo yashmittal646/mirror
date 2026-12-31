@@ -217,7 +217,7 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
   vanish from the late reminder after 18:00), a pattern is stated only when days differed by 30+ minutes, a break that ran out speaks before
   a scrolling nudge, "minutes in a row" are one stay in one app (extension/src/runs.ts, Kotlin Sort.stay), starting the study timer again within
   10 minutes keeps the round before (offBank, OffStudy.credit), a day counted on the phone replaces its downloaded copy (ownDays), no study or no
-  time-wasters on a phone day is 0. Phone 0.3.0 (code 20), extension 0.4.0; not released yet.
+  time-wasters on a phone day is 0. Phone 0.3.0 (code 20), extension 0.4.0.
 - 2026-12-29, user's request ("remove the old design from the app and extension"): the classic look and its switch are gone from the phone and Chrome
   (code, fonts, pages, card, widget); Iris is the only look there. The tag `classic-look` still has the old one. Windows and the website keep
   theirs, so plainly(), buttonName() and the `eye` words stay: shared sentences are written in Windows' words. If a card's eye can't be drawn,
@@ -239,10 +239,11 @@ phone-viewable demo that scans it and shows the insight card and hand-off chart.
   Website: the page is written once in web/static/report.html, put into both designs by build.mjs; user.css + iris.css replace the site's stylesheet
   while it shows (main.ts wear()); door.css is the sign-in window. No daily limit there, because the limit isn't synced. Old looks: tag `classic-look`.
   This replaces "Windows and the website keep their look" above. Tests outside the repo: e2e/desk-iris.mjs, web-iris.mts (build web with
-  MIRROR_URL=http://127.0.0.1:54399 first, and rebuild without it after). Windows 0.2.0; not released yet.
+  MIRROR_URL=http://127.0.0.1:54399 first, and rebuild without it after). Windows 0.2.0.
 - 2026-12-30, user-reported: the app under a reminder kept its sound. It asked for quiet once, and the next reel took the sound back 76 ms later. While a
   card is up the phone now checks every 0.3 s, asks again, and after about 1.2 s mutes the media volume until the card goes (Card.kt quiet/soundBack; also
   undone when the watcher starts). Calls, directions and screen readers are left alone. Chrome pauses whatever starts under the reminder (ui/reminder.ts hush).
+  2026-12-31: released as v0.2.0 (Windows 0.2.0, phone 0.3.1 code 21, extension 0.4.0) and merged into main.
 - 2026-12-01, user's request (shared/src/sessions.ts): games (Android CATEGORY_GAME, PC game exes, game sites) get
   "ask how long" on open, total quiet during the session (no nudges, no phone camera checks), and a covering
   "Time's up" card with "Close it" (phone: home screen; Chrome: close tab; Windows: WM_CLOSE) or one "5 more minutes";
